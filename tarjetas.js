@@ -20,7 +20,7 @@ const Tarjetas = (() => {
 
   // Cada pregunta fallada agrega su concepto como tarjeta nueva.
   function agregarDeError(ej) {
-    if (!ej || !ej.concepto) return;
+    if (!ej || !ej.concepto || !/^\d\.\d$/.test(ej.subarea)) return;
     const id = "e-" + ej.id;
     if (S().tarjetasExtra[id]) return;
     S().tarjetasExtra[id] = { id, subarea: ej.subarea, frente: "¿Qué recuerdas de: " + ej.concepto + "?", reverso: ej.explicacion || ej.concepto, deError: true };

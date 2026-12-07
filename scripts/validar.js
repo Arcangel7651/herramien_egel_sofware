@@ -45,7 +45,7 @@ function validarEjercicio(e, archivo, areaEsperada) {
       if (!esTexto(e.enunciado)) err(`${tag}: falta enunciado`);
       if (!Array.isArray(e.opciones) || e.opciones.length !== 3 || !e.opciones.every(esTexto)) err(`${tag}: debe tener exactamente 3 opciones con texto`);
       else {
-        if (new Set(e.opciones.map(o => o.trim().toLowerCase())).size !== 3) err(`${tag}: opciones repetidas`);
+        if (new Set(e.opciones.map(o => o.trim())).size !== 3) err(`${tag}: opciones repetidas`);
         if (e.opciones.some(o => PROHIBIDAS.test(o))) err(`${tag}: usa "todas/ninguna de las anteriores"`);
       }
       if (![0, 1, 2].includes(e.correcta)) err(`${tag}: "correcta" debe ser 0, 1 o 2`);

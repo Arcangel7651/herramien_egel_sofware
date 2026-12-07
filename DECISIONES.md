@@ -40,3 +40,10 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - Errores: rate_limited pide esperar un minuto; not_granted avisa que no hay permiso; cualquier otro muestra un mensaje. Nunca reintenta solo.
 - Verificar manda el ejercicio sin la clave (en ordenar y relacionar, revuelto) y compara la respuesta.
 - No publiqué la app como artefacto de claude.ai: es una acción hacia fuera que te toca pedir (la especificación lo deja así). Probé el generador con un window.claude simulado.
+## Fase 7
+- MENSAJE.txt no existía: lo creé con la frase que estaba en el README original ("Herramienta para ayudarte…"), porque es tu mensaje para ella y el README se reescribe en la fase 8. Edítalo con el texto que quieras.
+- MENSAJE.txt se lee cuando la app se sirve por http (Docker). Con doble clic el navegador no permite leer archivos locales, así que ahí se muestra un texto de bienvenida base (la historia de Nimbus Software). No intento leerlo en file:// para no dejar errores en la consola.
+- Aviso de las 22:00: aparece una vez por noche (de 22:00 a 05:00), se cierra con un botón y no bloquea la app (nada castiga).
+- Hoja de repaso: conceptos (sin repetir) de todo ejercicio que alguna vez falló, con su explicación; una página por área al imprimir; los que siguen en Mis errores van primero.
+- Lenguaje y comunicación: estrategias de lectura y redacción + 10 preguntas de redacción indirecta (data/lenguaje.js). No cuentan en el panel disciplinar ni generan tarjetas; sí pasan a Mis errores si se fallan. Con 10 preguntas el reparto de letras es 3/3/4 (el validador solo avisa).
+- El validador compara opciones repetidas respetando mayúsculas (una pregunta de redacción trata justo de mayúsculas).

@@ -328,3 +328,6 @@ table.res td.r, table.res th.r { text-align: right; }
 .timer-wrap { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .timer-wrap svg { width: 20px; height: 20px; }
 .status svg { width: 14px; height: 14px; }
+h1 > svg, h2 > svg, .row > svg, .notice > svg { width: 22px; height: 22px; flex: none; }
+.empty > svg { width: 40px; height: 40px; color: var(--ok-text); }
+h2.row { gap: 10px; }
