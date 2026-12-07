@@ -80,3 +80,10 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - nginx.conf ya no se monta como archivo suelto en el compose: un git pull reemplaza el archivo y Docker seguiría viendo el viejo. Va dentro de la imagen y "--build" la rehace cuando cambia.
 - Limitación: por http en la red local no hay modo sin conexión (service worker). El iPhone necesita la Mac prendida y el mismo Wi-Fi.
 - El código QR sale siempre en Más, como primera tarjeta, en cualquier dispositivo (a petición). En la Mac muestra las direcciones de conexion.json. En el iPhone muestra esas mismas o, si no hay, la dirección con la que entró, para abrirla en otro dispositivo. Si aún no hay ninguna dirección (antes del primer doble clic al lanzador, o abierta con doble clic en index.html), la tarjeta sale con la indicación de dar doble clic a "Iniciar EGEL Quest". Al volver a Más se busca otra vez conexion.json, sin recargar.
+- Retiré el lanzador "Iniciar EGEL Quest.command" (a petición: que no tenga que interactuar con nada más y que se pueda probar sin Mac).
+  - Ni el navegador ni Docker pueden saber solos la dirección de la computadora en la red. Por eso el nombre .local se guarda una sola vez en .env (EGEL_HOST), dentro del mismo pegado de instalación.
+  - nginx.conf pasó a ser plantilla (/etc/nginx/templates) y responde conexion.json con ese valor.
+  - Desde ahí, abrir localhost:8080 basta: Docker arranca con la Mac y el QR sale solo.
+- El QR es lo primero de la pantalla de inicio en computadoras, siempre y sin botón para cerrarlo. En teléfonos no sale en el inicio, porque ahí no sirve, pero sí siempre en Más. Si falta EGEL_HOST, la tarjeta muestra el comando para guardarlo.
+- La dirección por IP dejó de salir, porque cambia y solo el lanzador la conocía. Si el nombre .local no abre en el iPhone, el README explica cómo usar la IP.
+- Para probar en Windows con Android: EGEL_HOST con la IP de la computadora (README, "Para quien mantiene la app").

@@ -3,6 +3,10 @@ services:
     build: .
     ports:
       - "8080:80"
+    environment:
+      # Nombre de esta computadora en la red, para el código QR del iPhone.
+      # Se guarda una sola vez en el archivo .env (ver README).
+      EGEL_HOST: ${EGEL_HOST:-}
     volumes:
       # La app se sirve directo de esta carpeta: un git pull se ve al recargar.
       - ./:/usr/share/nginx/html:ro

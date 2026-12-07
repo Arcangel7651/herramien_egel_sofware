@@ -95,8 +95,8 @@ const App = (() => {
 
   // ---------- Pantalla: Inicio ----------
   function pantallaInicio(root) {
-    if (typeof Extras !== "undefined") Extras.bienvenida(root);
     if (typeof Sync !== "undefined") Sync.avisoInicio(root);
+    if (typeof Extras !== "undefined") Extras.bienvenida(root);
     const ses = S().sesion;
     if (ses && ses.cola && ses.i < ses.cola.length) {
       root.appendChild(h("section", { class: "card" },

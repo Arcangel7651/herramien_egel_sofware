@@ -7,7 +7,7 @@ const Sync = (() => {
   const S = () => Storage.get();
   let estado = "apagado";   // apagado | sincronizando | ok | sinConexion | noDisponible
   let ultima = 0, timer = null, enCurso = null, otraVez = false;
-  let conexion = null;      // { nombre, ip } que escribe "Iniciar EGEL Quest.command"
+  let conexion = null;      // { host } con el nombre de la computadora en la red (ver cargarConexion)
 
   const esLocal = () => ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const esIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -65,7 +65,7 @@ const Sync = (() => {
     const gL = L.generadosHoy || {}, gR = R.generadosHoy || {};
     out.generadosHoy = gL.fecha === gR.fecha ? { fecha: gL.fecha || "", n: Math.max(gL.n || 0, gR.n || 0) } : ((gL.fecha || "") > (gR.fecha || "") ? gL : gR);
     out.ultimaSesion = ((L.ultimaSesion || {}).fin || 0) >= ((R.ultimaSesion || {}).fin || 0) ? L.ultimaSesion : R.ultimaSesion;
-    for (const k of ["bienvenidaVista", "qrCerrado", "iosCerrado"]) out[k] = !!(L[k] || R[k]);
+    for (const k of ["bienvenidaVista", "iosCerrado"]) out[k] = !!(L[k] || R[k]);
 
     // Lo que se está haciendo en esta pantalla no se toca: la sesión o el mazo abiertos aquí se quedan.
     if (location.hash.startsWith("#sesion") && L.sesion) out.sesion = L.sesion;
@@ -166,48 +166,54 @@ const Sync = (() => {
   }
 
   // Tarjeta del QR para la pantalla Más: sale siempre, en cualquier dispositivo.
-  function tarjetaQR(root) {
-    if (!conexion && location.protocol.startsWith("http")) cargarConexion();
-    root.appendChild(tarjetaTelefono(false));
-  }
+  function tarjetaQR(root) { root.appendChild(tarjetaTelefono()); }
 
-  // Direcciones para el QR: las de la Mac (conexion.json) y, si se entró por la red, la dirección actual.
+  const esTelefono = () => esIOS() || /Android/i.test(navigator.userAgent);
+  const porHttp = () => location.protocol === "http:" || location.protocol === "https:";
+
+  // Direcciones para el QR: el nombre de la computadora (EGEL_HOST, lo da el servidor en conexion.json)
+  // y, si se entró por la red, la dirección actual.
   function direcciones() {
-    const valida = (u) => typeof u === "string" && /^https?:\/\/[\w.\-:\[\]]+\/?$/.test(u);
-    const lista = conexion ? [conexion.nombre, conexion.ip].filter(valida) : [];
-    if (location.protocol.startsWith("http") && !esLocal()) lista.push(location.origin);
+    const lista = [];
+    const host = conexion && typeof conexion.host === "string" ? conexion.host.trim() : "";
+    const puerto = porHttp() ? (location.port ? ":" + location.port : "") : ":8080";
+    if (/^[\w.\-]+(:\d+)?$/.test(host)) lista.push("http://" + host + (/:\d+$/.test(host) ? "" : puerto));
+    if (porHttp() && !esLocal()) lista.push(location.origin);
     const vistos = new Set();
-    return lista.map(u => u.replace(/\/$/, "")).filter(u => !vistos.has(u) && vistos.add(u));
+    return lista.filter(u => { const k = u.toLowerCase().replace(/\/$/, ""); return !vistos.has(k) && vistos.add(k); });
   }
 
-  // Tarjeta de inicio: en la Mac, el QR para el iPhone; en el iPhone, cómo dejarla como app. Se puede cerrar.
+  // Pantalla de inicio: en la computadora, el QR siempre arriba; en el iPhone, cómo dejarla como app (se puede cerrar).
   function avisoInicio(root) {
-    if (estado === "apagado") return;
-    if (esLocal() && conexion && !S().qrCerrado) root.appendChild(tarjetaTelefono(true));
-    else if (!esLocal() && esIOS() && !instalada() && !S().iosCerrado) root.appendChild(tarjetaInstalar(true));
+    if (!esTelefono()) root.appendChild(tarjetaTelefono());
+    else if (esIOS() && !instalada() && !S().iosCerrado) root.appendChild(tarjetaInstalar(true));
   }
 
   function cerrar(campo) {
     return h("button", { class: "btn ghost block", type: "button", onclick: () => { S()[campo] = true; Storage.save(); App.render(); } }, "Listo, ya no mostrar");
   }
 
-  function tarjetaTelefono(cerrable) {
-    const sec = h("section", { class: "card stack" }, h("h2", { class: "row" }, icon("phone"), esIOS() ? "Código QR de la app" : "Ábrela en tu iPhone"));
+  const COMANDO = 'echo "EGEL_HOST=$(scutil --get LocalHostName).local" > .env && docker compose up -d';
+  function tarjetaTelefono() {
+    if (porHttp() && !conexionLista) cargarConexion();
+    const sec = h("section", { class: "card stack" }, h("h2", { class: "row" }, icon("phone"), esTelefono() ? "Código QR de la app" : "Ábrela en tu iPhone"));
     const dirs = direcciones();
     if (!dirs.length) {
-      sec.appendChild(h("p", { class: "soft" }, "Da doble clic a \"Iniciar EGEL Quest\" en la carpeta de la app y el código QR aparece aquí."));
+      if (!porHttp()) sec.appendChild(h("p", { class: "soft" }, "El código QR aparece cuando la app se abre desde Docker, en http://localhost:8080."));
+      else if (!conexionLista) sec.appendChild(h("p", { class: "soft" }, "Buscando la dirección de esta computadora…"));
+      else sec.append(h("p", { class: "soft" }, "Falta guardar el nombre de esta computadora (una sola vez). En la Terminal, dentro de la carpeta de la app, pega esto y recarga la página:"),
+        h("code", { style: "display:block;padding:10px 12px;border-radius:10px;background:var(--solid);border:1px solid var(--line);overflow-wrap:anywhere;font-size:.85rem" }, COMANDO));
       return sec;
     }
-    sec.appendChild(h("p", {}, esIOS()
+    sec.appendChild(h("p", {}, esTelefono()
       ? "Escanéalo con otro dispositivo en el mismo Wi-Fi para abrir la app. El progreso se comparte."
-      : "Con el iPhone en el mismo Wi-Fi que esta Mac, apunta la cámara al código y toca el enlace. Tu progreso se comparte solo entre los dos."));
+      : "Con el iPhone en el mismo Wi-Fi que esta computadora, apunta la cámara al código y toca el enlace. Tu progreso se comparte solo entre los dos."));
     const fila = h("div", { class: "qr-row" });
     dirs.forEach((u, i) => fila.appendChild(h("figure", { class: "qr" },
       qr(u),
       h("figcaption", { class: "small" }, h("strong", {}, i === 0 && dirs.length > 1 ? "Opción 1" : dirs.length > 1 ? "Si la opción 1 no abre" : "Dirección"), h("span", { class: "num" }, u)))));
     sec.appendChild(fila);
-    if (!esIOS()) sec.appendChild(h("p", { class: "soft small" }, "Ya en Safari: botón Compartir → \"Agregar a pantalla de inicio\". Queda como una app con el ícono de EGEL Quest."));
-    if (cerrable) sec.appendChild(cerrar("qrCerrado"));
+    if (!esTelefono()) sec.appendChild(h("p", { class: "soft small" }, "Ya en Safari: botón Compartir → \"Agregar a pantalla de inicio\". Queda como una app con el ícono de EGEL Quest."));
     return sec;
   }
 
@@ -236,19 +242,20 @@ const Sync = (() => {
     return cv;
   }
 
-  let buscandoConexion = false;
+  // conexion.json lo arma nginx con la variable EGEL_HOST del archivo .env: { host: "Nombre-de-la-Mac.local" }.
+  let buscandoConexion = false, conexionLista = false;
   function cargarConexion() {
     if (buscandoConexion) return;
     buscandoConexion = true;
     fetch("conexion.json?t=" + Date.now(), { cache: "no-store" })
       .then(r => (r.ok ? r.json() : null))
-      .then(d => {
-        if (d && (typeof d.nombre === "string" || typeof d.ip === "string")) {
-          conexion = d;
-          const p = (location.hash.slice(1) || "inicio").split("?")[0];
-          if (p === "inicio" || p === "mas") App.render();
-        }
-      }).catch(() => {}).finally(() => { buscandoConexion = false; });
+      .then(d => { if (d && typeof d === "object") conexion = d; })
+      .catch(() => {})
+      .finally(() => {
+        buscandoConexion = false; conexionLista = true;
+        const p = (location.hash.slice(1) || "inicio").split("?")[0];
+        if (p === "inicio" || p === "mas") App.render();
+      });
   }
 
   function init() {

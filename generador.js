@@ -1,20 +1,35 @@
-// Generador de ejercicios con Claude. Solo existe si window.claude ofrece "sample" (artefacto de claude.ai).
-// Fuera de claude.ai (Docker o doble clic) la pantalla y su botón no aparecen.
+// Generador de ejercicios con Claude: pestaña "Generador" de la barra inferior.
+// Solo existe si window.claude ofrece "sample" (artefacto de claude.ai). Fuera de claude.ai
+// (Docker o doble clic) la pestaña queda oculta y la barra se reacomoda sola.
 // Todo texto de Claude entra con textContent (helper h), nunca con innerHTML.
 const Generador = (() => {
   const S = () => Storage.get();
   let sample = null;
   let ocupado = false;
   const paso = { tipo: null, area: null, sub: null, tema: "", cantidad: null, instr: "" };
-  let mensaje = null, ultimos = [];
+  let mensaje = null;
 
   async function init() {
     try { sample = (await (window.claude && window.claude.use ? window.claude.use("sample") : null)) || null; }
     catch (e) { sample = null; }
-    if (sample && /^#(mas|generador)/.test(location.hash || "")) App.render();
+    const tab = document.querySelector('.bottomnav [data-tab="generador"]');
+    if (tab) tab.hidden = !sample;
+    if (sample && /^#(medida|generador)/.test(location.hash || "")) App.render();
     if (!sample && location.hash.startsWith("#generador")) App.go("inicio");
   }
   const visible = () => !!sample;
+
+  // Desde Práctica a la medida sin ejercicios: abre la pestaña con esos filtros ya elegidos.
+  function preseleccionar({ tipos = [], subareas = [] }) {
+    const favs = S().favoritos;
+    const validos = tipos.filter(t => TIPOS.some(x => x.id === t));
+    paso.tipo = validos.find(t => favs.includes(t)) || validos[0] || null;
+    const areas = [...new Set(subareas.map(id => Number(String(id).split(".")[0])))].filter(a => TEMARIO.some(x => x.id === a));
+    paso.area = areas.length === 1 ? areas[0] : null;
+    paso.sub = paso.area && subareas.length === 1 ? subareas[0] : null;
+    mensaje = null;
+    App.go("generador");
+  }
 
   // ---------- Esquemas mínimos por tipo ----------
   const ESQUEMAS = {
@@ -93,8 +108,10 @@ const Generador = (() => {
 
   async function generar() {
     if (ocupado || !sample) return;
-    ocupado = true; mensaje = null; ultimos = []; App.render();
+    ocupado = true; mensaje = null; App.render();
     const t = tipoReal(paso.tipo);
+    const nuevos = [];
+    let aviso = null;
     try {
       const resp = await sample.json(armarPrompt(), { modelTier: "quick" });
       const area = TEMARIO.find(a => a.id === paso.area);
@@ -111,23 +128,32 @@ const Generador = (() => {
         } else {
           S().generados.push(Object.assign({ id, area: area.id, subarea: sub, tipo: t, generado: true }, limpio));
         }
-        ultimos.push({ id, tarjeta: t === "tarjetas" });
+        nuevos.push(id);
       });
       contarHoy(validos.length);
       Storage.save(); App.invalidarBanco();
       const descartados = lista.length - validos.length;
+      if (descartados && validos.length) aviso = "Descarté " + descartados + " que no cumplían el formato.";
       mensaje = validos.length
-        ? { ok: true, txt: "Listo: " + validos.length + (validos.length === 1 ? " ejercicio nuevo" : " ejercicios nuevos") + " en tu banco." + (descartados ? " Descarté " + descartados + " que no cumplían el formato." : "") }
+        ? { ok: true, txt: "Listo: " + validos.length + (validos.length === 1 ? " ejercicio nuevo" : " ejercicios nuevos") + " en tu banco." + (aviso ? " " + aviso : "") }
         : { ok: false, txt: "Claude respondió, pero ningún ejercicio cumplía el formato. Puedes intentar de nuevo cuando quieras." };
     } catch (e) {
       const code = e && e.code;
-      if (code === "rate_limited") mensaje = { ok: false, txt: "Se alcanzó el límite de uso por ahora. Espera un minuto y vuelve a tocar Generar." };
+      if (code === "rate_limited") mensaje = { ok: false, txt: "Se alcanzó el límite de uso por ahora. Espera un minuto y vuelve a tocar Generar y practicar." };
       else if (code === "not_granted") { mensaje = { ok: false, txt: "No hay permiso para usar Claude en esta página." }; }
-      else mensaje = { ok: false, txt: "No se pudo generar esta vez. Revisa tu conexión y vuelve a tocar Generar cuando quieras." };
+      else mensaje = { ok: false, txt: "No se pudo generar esta vez. Revisa tu conexión y vuelve a tocar Generar y practicar cuando quieras." };
     } finally {
       ocupado = false;
-      if (location.hash.startsWith("#generador")) App.render();
     }
+    // Arranca la práctica con lo nuevo solo si sigue en la pestaña (si se fue, queda en su banco).
+    if (!location.hash.startsWith("#generador")) return;
+    if (nuevos.length && t === "tarjetas" && typeof Tarjetas !== "undefined") {
+      location.hash = "#tarjetas";
+      Tarjetas.iniciar("Tarjetas generadas", nuevos);
+    } else if (nuevos.length) {
+      const modo = paso.tipo === "recuerda" ? "recuerda" : undefined;
+      App.iniciarSesion({ tipo: "practica", titulo: "Ejercicios generados", cola: nuevos.map(id => ({ id, modo })), aviso });
+    } else App.render();
   }
 
   // ---------- Pantalla ----------
@@ -140,8 +166,8 @@ const Generador = (() => {
   }
   function pantalla(root) {
     if (!sample) { App.go("inicio"); return; }
-    root.appendChild(App.head("Generador con Claude", "#mas"));
-    root.appendChild(h("p", { class: "soft" }, "Elige con botones y Claude crea ejercicios nuevos para tu banco. Lo generado no pasó por revisión: usa Verificar o Reportar si algo no te convence."));
+    root.appendChild(App.head("Generador con Claude", null));
+    root.appendChild(h("p", { class: "soft" }, "Elige con botones y Claude crea ejercicios nuevos; al terminar empiezas a practicarlos. Lo generado no pasó por revisión: usa Verificar o Reportar si algo no te convence."));
     root.appendChild(h("p", { class: "small num" }, h("strong", {}, "Generados hoy: " + hoyN())));
     const favs = S().favoritos;
     const tipos = TIPOS.slice().sort((a, b) => (favs.includes(b.id) ? 1 : 0) - (favs.includes(a.id) ? 1 : 0));
@@ -164,16 +190,10 @@ const Generador = (() => {
       ta.value = paso.instr;
       const cuenta = h("span", { class: "soft small num" }, paso.instr.length + "/200");
       ta.addEventListener("input", () => { paso.instr = ta.value.slice(0, 200); cuenta.textContent = paso.instr.length + "/200"; });
-      gen = h("button", { class: "btn primary block", type: "button", disabled: ocupado || !listo(), onclick: generar }, icon("sparkle"), ocupado ? "Generando…" : "Generar");
+      gen = h("button", { class: "btn primary block", type: "button", disabled: ocupado || !listo(), onclick: generar }, icon("sparkle"), ocupado ? "Generando…" : "Generar y practicar");
       root.appendChild(h("section", { class: "card" }, h("label", { class: "stack", style: "gap:6px" }, h("strong", {}, "5. Instrucción (opcional)"), ta), cuenta, gen));
     }
     if (mensaje) root.appendChild(h("p", { class: mensaje.ok ? "feedback ok" : "notice", role: "status" }, mensaje.ok ? h("span", { class: "verdict" }, icon("check"), mensaje.txt) : [icon("info"), mensaje.txt]));
-    if (ultimos.length) {
-      const ej = ultimos.filter(u => !u.tarjeta).map(u => ({ id: u.id }));
-      root.appendChild(h("div", { class: "stack" },
-        ej.length ? h("button", { class: "btn primary block", type: "button", onclick: () => App.iniciarSesion({ tipo: "practica", titulo: "Ejercicios generados", cola: ej }) }, icon("play"), "Practicar ahora") : null,
-        ultimos.some(u => u.tarjeta) ? h("a", { class: "btn", href: "#tarjetas" }, icon("cards"), "Ver tarjetas") : null));
-    }
   }
   function listo() { return !!(paso.tipo && paso.area && paso.sub && paso.cantidad && (paso.sub !== "otra" || paso.tema.trim())); }
 
@@ -229,5 +249,5 @@ const Generador = (() => {
   }
 
   App.registrarPantalla("generador", { render: pantalla, visible });
-  return { init, acciones, visible };
+  return { init, acciones, visible, preseleccionar };
 })();

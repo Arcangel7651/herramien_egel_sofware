@@ -2,40 +2,33 @@
 
 App de práctica para el EGEL Plus ISOFT (Ceneval): 143 ejercicios tipo examen, tarjetas de repaso, simulacro y panel de progreso. Corre en tu Mac con Docker y la abres también en tu iPhone. **El progreso se comparte solo entre los dos.**
 
-## Preparar la Mac (una sola vez)
+## Instalar en la Mac (una sola vez)
 
 1. Instala [Docker Desktop para Mac](https://www.docker.com/products/docker-desktop/). Elige la versión de tu Mac: *Apple Silicon* (M1, M2, M3, M4) o *Intel* (lo ves en  → Acerca de esta Mac).
-2. Abre Docker Desktop y acepta lo que pida. En **Settings → General**, activa **Start Docker Desktop when you sign in to your computer**. Así Docker abre solo cada vez que prendes la Mac.
-3. Descarga la app. Abre la **Terminal** (Cmd + Espacio, escribe "Terminal") y pega:
+2. Abre Docker Desktop y acepta lo que pida. En **Settings → General**, activa **Start Docker Desktop when you sign in to your computer**. Así Docker abre solo cada vez que prendes la Mac, y la app con él.
+3. Abre la **Terminal** (Cmd + Espacio, escribe "Terminal"), pega esto completo y presiona Enter:
 
    ```bash
-   git clone https://github.com/Arcangel7651/herramien_egel_sofware.git ~/EGEL-Quest
+   git clone https://github.com/Arcangel7651/herramien_egel_sofware.git ~/EGEL-Quest && cd ~/EGEL-Quest && echo "EGEL_HOST=$(scutil --get LocalHostName).local" > .env && docker compose up -d --build && open http://localhost:8080
    ```
 
-   Si la Mac pide instalar las "herramientas de línea de comandos", acepta y vuelve a pegar la línea cuando termine.
-4. En Finder abre tu carpeta de inicio y luego **EGEL-Quest**. **La primera vez**, haz clic derecho en **Iniciar EGEL Quest.command** → **Abrir** → **Abrir**. macOS lo pide una sola vez porque es un archivo descargado.
+   Ese pegado descarga la app, guarda el nombre de tu Mac para el código QR del iPhone, la arranca y la abre en el navegador.
 
-Consejo: arrastra **Iniciar EGEL Quest.command** al Dock (del lado derecho, junto a la papelera) para tenerlo a la mano.
+   Si la Mac pide instalar las "herramientas de línea de comandos", acepta y vuelve a pegar la línea cuando termine.
+
+Ya no tienes que volver a usar la Terminal.
 
 ## Usarla cada día
 
-En la Mac: **doble clic en "Iniciar EGEL Quest"**. El archivo hace todo solo:
+Abre **http://localhost:8080** en Safari. Nada más: Docker arranca solo con la Mac y la app con él.
 
-- abre Docker si está cerrado,
-- baja la versión más nueva de la app,
-- arranca la app y la abre en el navegador (`http://localhost:8080`).
-
-Puedes cerrar la ventana de Terminal que aparece. La app sigue funcionando mientras Docker esté abierto.
-
-Como Docker abre solo al prender la Mac, también puedes entrar directo a **http://localhost:8080** sin dar doble clic. El doble clic sirve para actualizar la app y para que aparezca el código QR del iPhone.
+Para tenerla a un clic: en Safari, con la app abierta, **Archivo → Agregar al Dock**. Queda como una app más en el Dock.
 
 ## Abrirla en el iPhone
 
 1. El iPhone debe estar en **el mismo Wi-Fi** que la Mac.
-2. En la Mac, abre **Más**: el **código QR** siempre está hasta arriba (también sale en la pantalla de inicio). Apunta la cámara del iPhone y toca el enlace. Se abre en Safari.
+2. En la Mac, lo primero que ves al abrir la app es el **código QR**. También está siempre hasta arriba en **Más**. Apunta la cámara del iPhone al código y toca el enlace. Se abre en Safari.
 3. Déjala como app: botón **Compartir** (el cuadro con la flecha hacia arriba) → **Agregar a pantalla de inicio** → **Agregar**. Queda un ícono de EGEL Quest y se abre a pantalla completa.
-
-Si el QR de la "Opción 1" no abre, usa el segundo. También puedes escribir la dirección a mano en Safari. Aparece en la app y en la ventana de Terminal, y se ve así: `http://Nombre-de-tu-Mac.local:8080`.
 
 ## Tu progreso en los dos
 
@@ -50,15 +43,15 @@ Si el QR de la "Opción 1" no abre, usa el segundo. También puedes escribir la 
 
 | Pasa esto | Haz esto |
 |---|---|
-| El doble clic dice que no se puede abrir | Clic derecho → Abrir → Abrir (solo la primera vez). |
-| "Docker no respondió" | Abre Docker Desktop a mano, espera a que la ballena de la barra de menú se quede quieta y vuelve a dar doble clic. |
-| El iPhone no abre la dirección | Revisa que estén en el mismo Wi-Fi (no en datos móviles). Prueba el otro QR. En la Mac, en Ajustes del Sistema → Red → Firewall, permite las conexiones a Docker. |
+| localhost:8080 no abre | Abre Docker Desktop, espera a que la ballena de la barra de menú se quede quieta y recarga la página. |
+| El QR dice "Falta guardar el nombre de esta computadora" | Pega en la Terminal el comando que aparece en la tarjeta y recarga la página. |
+| El iPhone no abre la dirección del QR | Revisa que estén en el mismo Wi-Fi (no en datos móviles). Si aun así no abre, en la Mac escribe en la Terminal `ipconfig getifaddr en0` y en Safari del iPhone abre `http://ESE-NÚMERO:8080`. |
 | El iPhone dice "Sin conexión con la Mac" | Igual que arriba. Tu avance se guarda en el iPhone y se combina al volver la conexión. |
 | Quieres guardar una copia | Más → **Exportar progreso.json**. Para recuperarla: Más → **Importar progreso.json** (se combina con lo que ya tienes). |
 
 ## Comandos de Terminal
 
-Para hacer a mano lo que hace el doble clic, o para revisar algo. Abre la **Terminal** (Cmd + Espacio, escribe "Terminal") y entra primero a la carpeta de la app:
+Solo para revisar algo o actualizar a mano. Abre la **Terminal** y entra primero a la carpeta de la app:
 
 ```bash
 cd ~/EGEL-Quest
@@ -75,15 +68,7 @@ Docker Desktop debe estar abierto (la ballena en la barra de menú).
 | Reiniciarla | `docker compose restart` |
 | Detenerla (el progreso no se borra) | `docker compose down` |
 | Ver qué está pasando (Ctrl + C para salir) | `docker compose logs -f` |
-| Hacer todo lo del doble clic desde la Terminal | `./"Iniciar EGEL Quest.command"` |
-| Si el doble clic dice "permiso denegado" | `chmod +x "Iniciar EGEL Quest.command"` |
-
-Direcciones para abrirla en el iPhone (el QR de la app muestra las mismas):
-
-```bash
-echo "http://$(scutil --get LocalHostName).local:8080"
-echo "http://$(ipconfig getifaddr en0):8080"
-```
+| Guardar otra vez el nombre de la Mac (si le cambiaste el nombre) | `echo "EGEL_HOST=$(scutil --get LocalHostName).local" > .env && docker compose up -d` |
 
 Copia de seguridad del progreso compartido, en un archivo dentro de la carpeta:
 
@@ -105,11 +90,30 @@ Abre `index.html` con doble clic. Todo funciona, salvo:
 
 ## Para quien mantiene la app
 
-- `MENSAJE.txt`: el mensaje de la pantalla de inicio. Edítalo, haz push y ella lo verá en el siguiente doble clic.
+### Probarla en Windows con un teléfono Android
+
+1. Busca la IP de tu computadora: en PowerShell, `ipconfig`, y copia la "Dirección IPv4" del adaptador Wi-Fi (por ejemplo `192.168.1.70`).
+2. En la carpeta de la app crea el archivo `.env` con esa IP y arranca:
+
+   ```powershell
+   "EGEL_HOST=192.168.1.70" | Out-File -Encoding ascii .env
+   docker compose up -d --build
+   ```
+
+3. Abre http://localhost:8080. El QR sale primero. Escanéalo con la cámara del Android (mismo Wi-Fi). Si no abre, permite Docker Desktop en el Firewall de Windows para redes privadas.
+
+En Android no sale la tarjeta de "Agregar a pantalla de inicio", que es solo para iPhone. En Chrome se hace desde el menú ⋮ → **Agregar a la pantalla principal**.
+
+### Archivos
+
+- `MENSAJE.txt`: el mensaje de la pantalla de inicio. Edítalo y haz push. Ella lo ve después de actualizar (`git pull`, ver Comandos de Terminal).
 - `data/area1.js` a `data/area4.js`, `data/mazos.js` y `data/lenguaje.js`: preguntas y tarjetas.
 - `node scripts/validar.js` revisa el banco: 3 opciones con una sola correcta, reparto de la letra correcta, ids únicos y número de ejercicios por subárea.
 - La sincronización está en `sync.js`. nginx guarda `sync/progreso.json` con PUT (WebDAV) en el volumen `progreso`. Cada dispositivo descarga la copia, la combina con la suya y sube el resultado:
   - por ejercicio gana la copia con más intentos;
   - los contadores toman el mayor;
   - logros y tarjetas se unen.
-- `Iniciar EGEL Quest.command` escribe `conexion.json` (fuera de git) con el nombre `.local` y la IP de la Mac para los QR. Debe conservar finales de línea LF (ver `.gitattributes`) y permiso de ejecución.
+- Código QR:
+  - Ni el navegador ni Docker pueden saber solos la dirección de la computadora en la red. Por eso el nombre se guarda una vez en `.env` (variable `EGEL_HOST`, fuera de git).
+  - `nginx.conf` es una plantilla. Al arrancar, la imagen de nginx pone ese valor y responde `conexion.json` con `{"host": "..."}`.
+  - La app arma con eso `http://<host>:8080` y lo muestra como QR en el inicio (en computadoras) y en Más (en todas).

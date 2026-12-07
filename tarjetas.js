@@ -117,5 +117,5 @@ const Tarjetas = (() => {
   }
 
   App.registrarPantalla("tarjetas", { render: pantalla });
-  return { pendientesSub, pendientesArea, pendientesTotal, agregarDeError, todas };
+  return { pendientesSub, pendientesArea, pendientesTotal, agregarDeError, todas, iniciar };
 })();

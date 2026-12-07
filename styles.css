@@ -85,12 +85,12 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 16px 112px; display: flex
 .screen-head h1 { flex: 1; }
 
 .bottomnav {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   background: var(--glass); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
   border-top: 1px solid var(--glass-border); padding-bottom: env(safe-area-inset-bottom);
 }
 .bottomnav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: 60px; font-size: .75rem; color: var(--text-soft); text-decoration: none; position: relative; }
+  min-height: 60px; padding: 4px 2px; font-size: .75rem; line-height: 1.15; text-align: center; color: var(--text-soft); text-decoration: none; position: relative; }
 .bottomnav a svg { width: 22px; height: 22px; }
 .bottomnav a[aria-current="page"] { color: var(--text); font-weight: 600; }
 .bottomnav a[aria-current="page"] svg { color: var(--accent); }

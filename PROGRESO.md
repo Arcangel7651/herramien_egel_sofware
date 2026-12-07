@@ -34,8 +34,8 @@ VERSIÓN 0 LISTA (Área 3 completa y revisada: el revisor ciego coincidió en 49
 
 - [x] Quitar el aviso nocturno.
 - [x] Progreso compartido entre dispositivos a través del contenedor (combina, no sobrescribe).
-- [x] Lanzador de doble clic para la Mac (Docker, actualización, direcciones para el QR).
+- [x] Arranque sin pasos extra: el nombre de la Mac se guarda en la instalación (.env) y el QR sale primero al abrir la app (el lanzador de doble clic se retiró).
 - [x] Código QR en la app y pasos para agregarla a la pantalla de inicio del iPhone; ícono de app.
 - [x] README reescrito para Mac + iPhone.
 - [x] Probado: dos navegadores separados (uno con la dirección de red) combinan su progreso, sobreviven a una caída de red, la sesión abierta no se reinicia, con doble clic queda apagado y no hay errores de consola.
-- [ ] Probar en la Mac y el iPhone reales (te toca: el primer doble clic y escanear el QR).
+- [ ] Probar en la Mac y el iPhone reales (te toca: el pegado de instalación y escanear el QR). En Windows + Android ya se puede probar: .env con tu IP.
