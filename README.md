@@ -32,17 +32,43 @@ Docker es el programa que mantiene la app funcionando en tu Mac.
 
 ## Paso 2. Instalar EGEL Quest
 
-1. Abre la **Terminal**: Cmd + Espacio, escribe "Terminal" y presiona Enter.
-2. Copia esta línea completa, pégala en la Terminal (Cmd + V) y presiona Enter:
+Antes de empezar, revisa que Docker esté abierto (la ballena quieta en la barra de menú).
+
+Abre la **Terminal**: Cmd + Espacio, escribe "Terminal" y presiona Enter. Luego copia cada comando, pégalo en la Terminal (Cmd + V) y presiona Enter. Espera a que termine uno antes de pegar el siguiente.
+
+1. **Descarga la app** (clona el repositorio en la carpeta EGEL-Quest):
 
    ```bash
-   git clone https://github.com/Arcangel7651/herramien_egel_sofware.git ~/EGEL-Quest && cd ~/EGEL-Quest && echo "EGEL_HOST=$(scutil --get LocalHostName).local" > .env && docker compose up -d --build && open http://localhost:8080
+   git clone https://github.com/Arcangel7651/herramien_egel_sofware.git ~/EGEL-Quest
    ```
 
-3. Si aparece una ventana que pide instalar las **herramientas de línea de comandos**, toca **Instalar** y espera a que termine. Después vuelve a pegar la misma línea y presiona Enter.
-4. Espera uno o dos minutos. Al terminar, Safari se abre solo con la app.
+   Si aparece una ventana que pide instalar las **herramientas de línea de comandos**, toca **Instalar** y espera a que termine. Después vuelve a pegar este mismo comando.
 
-Listo: si ves EGEL Quest con un **código QR** hasta arriba, quedó instalada. Puedes cerrar la Terminal; ya no la necesitas.
+2. **Entra a la carpeta de la app:**
+
+   ```bash
+   cd ~/EGEL-Quest
+   ```
+
+3. **Guarda el nombre de tu Mac.** Con él la app arma el código QR para el iPhone. Este comando no muestra nada; es normal.
+
+   ```bash
+   echo "EGEL_HOST=$(scutil --get LocalHostName).local" > .env
+   ```
+
+4. **Arranca la app con Docker.** La primera vez tarda uno o dos minutos. Termina cuando la Terminal dice `Started`.
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+5. **Ábrela en Safari:**
+
+   ```bash
+   open http://localhost:8080
+   ```
+
+Listo: si ves EGEL Quest con un **código QR** hasta arriba, quedó instalada. Puedes cerrar la Terminal; ya no la necesitas. Docker vuelve a arrancar la app solo cada vez que prendes la Mac.
 
 ## Paso 3. Tenerla a un clic en la Mac
 
@@ -80,8 +106,8 @@ Queda un ícono de EGEL Quest en tu pantalla de inicio y se abre a pantalla comp
 
 | Pasa esto | Haz esto |
 |---|---|
-| La Terminal dice `docker: command not found` o `Cannot connect to the Docker daemon` | Docker no está abierto. Ábrelo, espera a que la ballena se quede quieta y vuelve a pegar la línea del Paso 2. |
-| La Terminal dice `already exists and is not an empty directory` | La app ya estaba descargada. Pega esto en su lugar: `cd ~/EGEL-Quest && docker compose up -d --build && open http://localhost:8080` |
+| La Terminal dice `docker: command not found` o `Cannot connect to the Docker daemon` | Docker no está abierto. Ábrelo, espera a que la ballena se quede quieta y vuelve a pegar el comando que falló. |
+| La Terminal dice `already exists and is not an empty directory` | La app ya estaba descargada. Sigue desde el paso 2 (`cd ~/EGEL-Quest`). |
 | http://localhost:8080 no abre | Abre Docker, espera a que la ballena se quede quieta y recarga la página. |
 | La tarjeta del QR dice "Falta guardar el nombre de esta computadora" | Pega en la Terminal el comando que aparece en la tarjeta y recarga la página. |
 | El iPhone no abre la dirección del QR | Revisa que los dos estén en el mismo Wi-Fi y que el iPhone no esté usando datos móviles. Si aun así no abre, escribe `ipconfig getifaddr en0` en la Terminal de la Mac. En Safari del iPhone abre `http://ESE-NÚMERO:8080`, por ejemplo `http://192.168.1.70:8080`. |
