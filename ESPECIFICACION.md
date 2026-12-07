@@ -330,7 +330,7 @@ egel-quest/
   game.js           XP, niveles, logros, termómetro
   storage.js        lectura y escritura de localStorage
   data/
-    temario.js      áreas, subáreas, reactivos, pesos y temas en una línea
+    temario.js      áreas, subáreas, reactivos y pesos (los temas están en guia.js)
     area1.js ... area4.js   ejercicios (const EJERCICIOS_AREA1 = [...])
     mazos.js        tarjetas (const TARJETAS = [...])
   CLAUDE.md         esta especificación resumida para Claude Code

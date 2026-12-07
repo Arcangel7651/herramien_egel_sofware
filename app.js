@@ -188,17 +188,27 @@ const App = (() => {
     if (typeof GUIA === "undefined") return null;
     const temas = GUIA.temas(subId);
     if (!temas.length) return null;
-    const hechos = new Set(banco().filter(e => e.subarea === subId && e.fuente && S().resp[e.id]).map(e => e.fuente));
+    const delSub = banco().filter(e => e.subarea === subId && e.fuente);
+    const hechos = new Set(delSub.filter(e => S().resp[e.id]).map(e => e.fuente));
     const n = temas.filter(t => hechos.has(t.id)).length;
     const det = h("details", { class: "temas", open: temasAbiertos.has(subId) ? "" : null },
       h("summary", {}, "Temas de la guía: " + n + " de " + temas.length + " practicados"),
+      h("p", { class: "soft small" }, "Toca un tema para practicar solo sus ejercicios."),
       h("ul", {}, temas.map(t => {
         const ok = hechos.has(t.id);
-        return h("li", { class: ok ? "hecho" : "" }, icon(ok ? "check" : "circle"),
-          h("span", {}, t.tema, h("span", { class: "soft small" }, (ok ? " · practicado" : " · sin practicar") + (t.origen === "guia" ? " · de la guía, p. " + t.pagina : " · inferido"))));
+        const cuantos = delSub.filter(e => e.fuente === t.id).length;
+        return h("li", { class: ok ? "hecho" : "" },
+          h("button", { class: "tema", type: "button", disabled: !cuantos, onclick: () => practicarTema(t) }, icon(ok ? "check" : "circle"),
+            h("span", {}, t.tema, h("span", { class: "soft small" }, (ok ? " · practicado" : " · sin practicar") + " · " + cuantos + (cuantos === 1 ? " ejercicio" : " ejercicios") + (t.origen === "guia" ? " · de la guía, p. " + t.pagina : " · inferido")))));
       })));
     det.addEventListener("toggle", () => { det.open ? temasAbiertos.add(subId) : temasAbiertos.delete(subId); });
     return det;
+  }
+
+  // Sesión con los ejercicios de un solo tema (primero los no vistos y los fallados).
+  function practicarTema(t) {
+    const pool = barajar(banco().filter(e => e.fuente === t.id)).sort((x, y) => peso(x) - peso(y));
+    iniciarSesion({ tipo: "practica", titulo: "Tema " + t.id + " · " + t.tema, cola: pool.map(e => ({ id: e.id })) });
   }
 
   // ---------- Selección de ejercicios ----------

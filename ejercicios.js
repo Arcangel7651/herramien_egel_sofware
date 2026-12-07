@@ -64,6 +64,11 @@ function icon(name) {
   return s;
 }
 
+// Tema de data/guia.js al que apunta "fuente" (ejercicio o tarjeta); null si no hay.
+function temaDe(x) {
+  return x && x.fuente && typeof GUIA !== "undefined" ? GUIA.tema(x.fuente) : null;
+}
+
 function barajar(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -86,6 +91,7 @@ const Ejercicios = (() => {
       ej.explicacion ? h("p", {}, ej.explicacion) : null,
       cuerpo,
       ej.concepto ? h("p", { class: "concepto soft" }, h("strong", {}, "Concepto: "), ej.concepto) : null,
+      temaDe(ej) ? h("p", { class: "soft small" }, icon("book"), " Tema " + temaDe(ej).id + ": " + temaDe(ej).tema + (temaDe(ej).origen === "guia" ? " (de la guía, p. " + temaDe(ej).pagina + ")" : " (inferido)")) : null,
       ej.oficial && ej.claveInferida ? h("p", { class: "soft small" }, icon("info"), " La guía oficial no publica la respuesta de este ejemplo: la clave y la explicación son nuestras.") : null
     );
   }

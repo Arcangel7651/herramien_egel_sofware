@@ -30,6 +30,7 @@ const Extras = (() => {
     const fallados = App.banco().filter(e => S().resp[e.id] && S().resp[e.id].fallos > 0);
     if (!fallados.length) {
       root.appendChild(h("div", { class: "card empty" }, h("p", {}, "Aún no hay errores registrados. Cuando falles ejercicios, aquí aparecerán sus conceptos, una página por área, listos para imprimir."), h("a", { class: "btn primary", href: "#inicio" }, "Ir a practicar")));
+      root.appendChild(temasPendientes());
       return;
     }
     root.appendChild(h("p", { class: "soft no-print" }, "Conceptos de los ejercicios que alguna vez fallaste. Los que siguen en Mis errores aparecen primero."));
@@ -39,10 +40,24 @@ const Extras = (() => {
       if (!items.length) continue;
       const vistos = new Set();
       const filas = items.filter(e => { const k = e.concepto; if (vistos.has(k)) return false; vistos.add(k); return true; })
-        .map(e => h("li", {}, h("strong", {}, e.concepto + (S().errores[e.id] ? "  •  pendiente" : "")), h("span", { class: "small soft" }, e.subarea), h("span", {}, e.explicacion)));
+        .map(e => h("li", {}, h("strong", {}, e.concepto + (S().errores[e.id] ? "  •  pendiente" : "")), h("span", { class: "small soft" }, e.subarea + (temaDe(e) ? " · " + temaDe(e).tema : "")), h("span", {}, e.explicacion)));
       root.appendChild(h("section", { class: "card area a" + a.id + " print-page" },
         h("h2", {}, a.id + ". " + a.nombre), h("ul", { class: "list" }, filas)));
     }
+    root.appendChild(temasPendientes());
+  }
+
+  // Temas de data/guia.js sin ningún ejercicio respondido, por subárea: lo que falta ver antes del examen.
+  function temasPendientes() {
+    if (typeof GUIA === "undefined") return null;
+    const hechos = new Set(App.banco().filter(e => e.fuente && S().resp[e.id]).map(e => e.fuente));
+    const filas = [];
+    for (const a of TEMARIO) for (const s of a.subareas) {
+      const faltan = GUIA.temas(s.id).filter(t => !hechos.has(t.id));
+      if (faltan.length) filas.push(h("li", {}, h("strong", {}, s.id + " " + s.nombre), h("span", {}, faltan.map(t => t.tema).join("; "))));
+    }
+    return h("section", { class: "card print-page" }, h("h2", {}, "Temas de la guía que aún no practicas"),
+      filas.length ? h("ul", { class: "list" }, filas) : h("p", {}, "Ya practicaste todos los temas de la guía."));
   }
 
   // ---------- Lenguaje y comunicación ----------

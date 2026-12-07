@@ -23,7 +23,7 @@ const Tarjetas = (() => {
     if (!ej || !ej.concepto || !/^\d\.\d$/.test(ej.subarea)) return;
     const id = "e-" + ej.id;
     if (S().tarjetasExtra[id]) return;
-    S().tarjetasExtra[id] = { id, subarea: ej.subarea, frente: "¿Qué recuerdas de: " + ej.concepto + "?", reverso: ej.explicacion || ej.concepto, deError: true };
+    S().tarjetasExtra[id] = { id, subarea: ej.subarea, frente: "¿Qué recuerdas de: " + ej.concepto + "?", reverso: ej.explicacion || ej.concepto, deError: true, fuente: ej.fuente };
   }
 
   function iniciar(nombre, ids, express) {
@@ -104,7 +104,8 @@ const Tarjetas = (() => {
         h("div", { class: "face back", "aria-hidden": m.volteada ? "false" : "true" },
           t.deError ? h("span", { class: "tag" }, "De tus errores") : h("span", { class: "tag" }, sub ? sub.id : t.subarea),
           h("p", { class: "front-echo" }, t.frente),
-          h("p", { style: "font-size:1.05rem" }, t.reverso))));
+          h("p", { style: "font-size:1.05rem" }, t.reverso),
+          temaDe(t) ? h("p", { class: "soft small" }, "Tema " + temaDe(t).id + ": " + temaDe(t).tema) : null)));
     root.appendChild(flip);
     if (!m.volteada) {
       root.appendChild(h("button", { class: "btn primary block", type: "button", onclick: voltear }, "Voltear"));
