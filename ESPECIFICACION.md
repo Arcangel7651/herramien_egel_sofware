@@ -92,9 +92,9 @@ Es una pantalla donde ella pide ejercicios nuevos casi sin escribir: elige con b
 **Cómo se ve:**
 
 1. **Tipo de ejercicio:** botones con los seis tipos. Sus favoritos aparecen primero.
-2. **Área:** las 4 áreas como botones.
-3. **Subárea:** solo las de esa área, más un botón *Otra*, que abre un campo corto para escribir un tema propio (por ejemplo "árboles B" o "OAuth").
-4. **Cantidad:** 1, 3 o 5.
+2. **Áreas:** las 4 áreas como botones; se pueden marcar varias.
+3. **Subáreas:** las de las áreas marcadas, una o varias (con "Elegir todas" por área), más un botón *Otro tema*, que abre un campo corto para escribir un tema propio (por ejemplo "árboles B" o "OAuth").
+4. **Cantidad:** botones 1, 3, 5, 10 y 20, o cualquier número de 1 a 30. Se reparten entre las subáreas elegidas y se piden a Claude de 5 en 5.
 5. **Instrucción opcional:** un campo de máximo 200 caracteres para lo que quiera ("más difíciles", "con código en Java", "sobre lo que fallé").
 6. **Generar.** Los ejercicios nuevos se guardan en su banco con la etiqueta *Generado por IA* y cuentan en su progreso como cualquier otro.
 

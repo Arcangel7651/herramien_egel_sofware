@@ -109,7 +109,7 @@ La pestaña **✨ Generador** crea ejercicios nuevos con Claude. Todo lo demás 
 1. En el navegador abre https://claude.ai/artifact/CGURfBGRLjZZsFwwUyUEy8
 2. Si te lo pide, entra con la cuenta de claude.ai con la que se creó esa página. Si es de otra persona, pídele que te la comparta.
 3. Ahí se abre esta misma app. Toca la pestaña **✨ Generador**.
-4. Elige tipo, área, subárea y cantidad, y toca **Generar y practicar**.
+4. Elige tipo, una o varias áreas y subáreas, y cuántos quieres (hasta 30); toca **Generar y practicar**.
 5. La primera vez Claude te pide permiso para usar tu cuenta: acéptalo.
 
 Lo que generes y contestes ahí se queda en claude.ai. No se comparte con la app de la Mac ni con el iPhone.

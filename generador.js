@@ -7,7 +7,11 @@ const Generador = (() => {
   const S = () => Storage.get();
   let sample = null;
   let ocupado = false;
-  const paso = { tipo: null, area: null, sub: null, tema: "", cantidad: null, instr: "" };
+  // Varias áreas y subáreas; "otra" = tema propio (Claude elige la subárea entre las áreas marcadas).
+  const paso = { tipo: null, areas: [], subs: [], otra: false, tema: "", cantidad: null, instr: "" };
+  const MAX = 30;  // ejercicios por vez
+  const LOTE = 5;  // se piden a Claude de 5 en 5 para que cada respuesta salga completa
+  let avance = 0;  // cuántos van mientras genera
   let mensaje = null;
   let revisado = false; // ya se sabe si hay Claude
 
@@ -30,9 +34,9 @@ const Generador = (() => {
     const favs = S().favoritos;
     const validos = tipos.filter(t => TIPOS.some(x => x.id === t));
     paso.tipo = validos.find(t => favs.includes(t)) || validos[0] || null;
-    const areas = [...new Set(subareas.map(id => Number(String(id).split(".")[0])))].filter(a => TEMARIO.some(x => x.id === a));
-    paso.area = areas.length === 1 ? areas[0] : null;
-    paso.sub = paso.area && subareas.length === 1 ? subareas[0] : null;
+    paso.subs = subareas.filter(id => areaDe(id));
+    paso.areas = [...new Set(paso.subs.map(id => areaDe(id).id))];
+    paso.otra = false;
     mensaje = null;
     App.go("generador");
   }
@@ -47,22 +51,27 @@ const Generador = (() => {
   };
   const tipoReal = (t) => (t === "recuerda" ? "opcion" : t);
 
-  function armarPrompt() {
-    const area = TEMARIO.find(a => a.id === paso.area);
+  const areaDe = (subId) => TEMARIO.find(a => a.subareas.some(x => x.id === subId));
+  const subDe = (subId) => { const a = areaDe(subId); return a && a.subareas.find(x => x.id === subId); };
+  const porId = (areas) => areas.slice().sort((a, b) => a.id - b.id);
+  const subsDeAreas = () => porId(TEMARIO).filter(a => paso.areas.includes(a.id)).flatMap(a => a.subareas.map(x => x.id));
+  // Reparte la cantidad entre las subáreas elegidas (y el tema propio), en orden al azar.
+  function plan() {
+    const destinos = barajar(subsDeAreas().filter(id => paso.subs.includes(id)).concat(paso.otra && paso.tema.trim() ? ["otra"] : []));
+    return Array.from({ length: paso.cantidad }, (_, i) => destinos[i % destinos.length]);
+  }
+  function armarPrompt(lote) {
     const t = tipoReal(paso.tipo);
-    let esquema = ESQUEMAS[t];
-    const lineas = ["Genera " + paso.cantidad + " ejercicio(s) de práctica para el EGEL Plus ISOFT (Ceneval), tipo " + t + "."];
-    if (paso.sub === "otra") {
-      lineas.push("Área: " + area.nombre + ". Tema: " + paso.tema + ".");
-      lineas.push("Agrega a cada uno \"subarea\" con una de: " + area.subareas.map(s => s.id + " " + s.nombre).join("; ") + ".");
-      esquema = esquema.replace("{", '{"subarea":"' + area.subareas[0].id + '",');
-    } else {
-      const s = area.subareas.find(x => x.id === paso.sub);
-      lineas.push("Subárea " + s.id + " " + s.nombre + ". Temas: " + s.temas + ".");
+    const cuenta = {};
+    lote.forEach(d => { cuenta[d] = (cuenta[d] || 0) + 1; });
+    const lineas = ["Genera " + lote.length + " ejercicio(s) de práctica para el EGEL Plus ISOFT (Ceneval), tipo " + t + ", repartidos así:"];
+    for (const [d, n] of Object.entries(cuenta)) {
+      if (d === "otra") lineas.push("- " + n + " sobre el tema: " + paso.tema.trim() + " (subarea: la más cercana de " + subsDeAreas().map(id => id + " " + subDe(id).nombre).join("; ") + ")");
+      else { const x = subDe(d); lineas.push("- " + n + " de la subárea " + x.id + " " + x.nombre + ". Temas: " + x.temas); }
     }
     if (paso.instr.trim()) lineas.push("Instrucción: " + paso.instr.trim());
-    lineas.push("Esquema de cada elemento: " + esquema);
-    const reglas = ["español de México", "caso de la empresa ficticia Nimbus Software"];
+    lineas.push("Esquema de cada elemento: " + ESQUEMAS[t].replace("{", '{"subarea":"' + (lote.find(d => d !== "otra") || subsDeAreas()[0]) + '",'));
+    const reglas = ["español de México", "caso de la empresa ficticia Nimbus Software", "subarea = id de su subárea"];
     if (t === "opcion") reglas.push("3 opciones y una sola correcta (correcta = índice 0-2), porQueNo vacío en la correcta");
     if (t === "relacionar") reglas.push("4 pares de conceptos que se confunden");
     if (t === "error") reglas.push("un solo error claro; error = índice de la línea");
@@ -113,41 +122,43 @@ const Generador = (() => {
   function hoyN() { const g = S().generadosHoy; return g && g.fecha === App.hoy() ? g.n : 0; }
 
   async function generar() {
-    if (ocupado || !sample) return;
-    ocupado = true; mensaje = null; App.render();
+    if (ocupado || !sample || !listo()) return;
+    ocupado = true; mensaje = null; avance = 0; enPantalla();
     const t = tipoReal(paso.tipo);
     const nuevos = [];
-    let aviso = null;
-    try {
-      const resp = await sample.json(armarPrompt(), { modelTier: "quick" });
-      const area = TEMARIO.find(a => a.id === paso.area);
-      const subsArea = area.subareas.map(s => s.id);
-      const lista = comoArreglo(resp).slice(0, paso.cantidad);
-      const validos = lista.filter(o => validar(o, t));
-      const sello = Date.now().toString(36);
-      validos.forEach((o, i) => {
-        const sub = paso.sub === "otra" ? (subsArea.includes(o.subarea) ? o.subarea : subsArea[0]) : paso.sub;
-        const limpio = limpiar(o, t);
-        const id = "g-" + sub + "-" + sello + "-" + i;
-        if (t === "tarjetas") {
-          S().tarjetasExtra[id] = Object.assign({ id, subarea: sub, generado: true }, limpio);
-        } else {
-          S().generados.push(Object.assign({ id, area: area.id, subarea: sub, tipo: t, generado: true }, limpio));
-        }
-        nuevos.push(id);
-      });
-      contarHoy(validos.length);
-      Storage.save(); App.invalidarBanco();
-      const descartados = lista.length - validos.length;
-      if (descartados && validos.length) aviso = "Descarté " + descartados + " que no cumplían el formato.";
-      mensaje = validos.length
-        ? { ok: true, txt: "Listo: " + validos.length + (validos.length === 1 ? " ejercicio nuevo" : " ejercicios nuevos") + " en tu banco." + (aviso ? " " + aviso : "") }
-        : { ok: false, txt: "Claude respondió, pero ningún ejercicio cumplía el formato. Puedes intentar de nuevo cuando quieras." };
-    } catch (e) {
-      mensaje = { ok: false, txt: textoError(e && e.code, "Generar y practicar") };
-    } finally {
-      ocupado = false;
+    let descartados = 0, fallo = null;
+    const todo = plan();
+    const sello = Date.now().toString(36);
+    for (let k = 0; k * LOTE < todo.length; k++) {
+      const lote = todo.slice(k * LOTE, (k + 1) * LOTE);
+      try {
+        const resp = await sample.json(armarPrompt(lote), { modelTier: "quick" });
+        const lista = comoArreglo(resp).slice(0, lote.length);
+        const validos = lista.filter(o => validar(o, t));
+        descartados += lista.length - validos.length;
+        const permitidas = new Set(lote.includes("otra") ? subsDeAreas() : lote);
+        validos.forEach((o, i) => {
+          const sub = permitidas.has(o.subarea) ? o.subarea : (lote[i] && lote[i] !== "otra" ? lote[i] : [...permitidas][0]);
+          const limpio = limpiar(o, t);
+          const id = "g-" + sub + "-" + sello + "-" + k + "-" + i;
+          if (t === "tarjetas") S().tarjetasExtra[id] = Object.assign({ id, subarea: sub, generado: true }, limpio);
+          else S().generados.push(Object.assign({ id, area: areaDe(sub).id, subarea: sub, tipo: t, generado: true }, limpio));
+          nuevos.push(id);
+        });
+        contarHoy(validos.length);
+        Storage.save(); App.invalidarBanco();
+      } catch (e) {
+        fallo = textoError(e && e.code, "Generar y practicar");
+        break; // sin reintentos: se queda con lo que ya llegó
+      }
+      avance = nuevos.length; enPantalla();
     }
+    ocupado = false;
+    let aviso = descartados && nuevos.length ? "Descarté " + descartados + " que no cumplían el formato." : null;
+    if (fallo && nuevos.length) aviso = (aviso ? aviso + " " : "") + "Se generaron " + nuevos.length + " de " + todo.length + ". " + fallo;
+    mensaje = nuevos.length
+      ? { ok: true, txt: "Listo: " + nuevos.length + (nuevos.length === 1 ? " ejercicio nuevo" : " ejercicios nuevos") + " en tu banco." + (aviso ? " " + aviso : "") }
+      : { ok: false, txt: fallo || "Claude respondió, pero ningún ejercicio cumplía el formato. Puedes intentar de nuevo cuando quieras." };
     // Arranca la práctica con lo nuevo solo si sigue en la pestaña (si se fue, queda en su banco).
     if (!location.hash.startsWith("#generador")) return;
     if (nuevos.length && t === "tarjetas" && typeof Tarjetas !== "undefined") {
@@ -155,47 +166,89 @@ const Generador = (() => {
       Tarjetas.iniciar("Tarjetas generadas", nuevos);
     } else if (nuevos.length) {
       const modo = paso.tipo === "recuerda" ? "recuerda" : undefined;
-      App.iniciarSesion({ tipo: "practica", titulo: "Ejercicios generados", cola: nuevos.map(id => ({ id, modo })), aviso });
+      App.iniciarSesion({ tipo: "practica", titulo: "Ejercicios generados", cola: barajar(nuevos).map(id => ({ id, modo })), aviso });
     } else App.render();
   }
+  const enPantalla = () => { if (location.hash.startsWith("#generador")) App.render(); };
 
   // ---------- Pantalla ----------
-  function grupo(titulo, opciones, actual, onPick, extra) {
-    return h("fieldset", { class: "card" }, h("legend", {}, titulo),
-      h("div", { class: "types" }, opciones.map(([v, etiqueta, sub]) => h("button", {
-        class: "type", type: "button", "aria-pressed": actual === v ? "true" : "false", style: actual === v ? "border-color:var(--accent);background:var(--accent-soft);min-height:56px;padding-right:12px" : "min-height:56px;padding-right:12px",
-        onclick: () => { onPick(v); App.render(); } }, h("strong", {}, etiqueta), sub ? h("span", { class: "soft" }, sub) : null))),
-      extra || null);
+  const ESTILO = "min-height:56px;padding-right:12px";
+  const ESTILO_SEL = "border-color:var(--accent);background:var(--accent-soft);" + ESTILO;
+  // Botón de opción; con marca ✓ cuando está elegido (no solo color).
+  function opcion(activo, etiqueta, sub, alTocar, multi) {
+    return h("button", { class: "type", type: "button", "aria-pressed": activo ? "true" : "false", style: activo ? ESTILO_SEL : ESTILO,
+      onclick: () => { alTocar(); App.render(); } },
+      h("strong", {}, multi && activo ? "✓ " : "", etiqueta), sub ? h("span", { class: "soft" }, sub) : null);
   }
+  function alternar(arr, v) { const i = arr.indexOf(v); if (i < 0) arr.push(v); else arr.splice(i, 1); }
   function pantalla(root) {
     if (!sample) return pantallaSinClaude(root);
     root.appendChild(App.head("Generador con Claude", null));
     root.appendChild(h("p", { class: "soft" }, "Elige con botones y Claude crea ejercicios nuevos; al terminar empiezas a practicarlos. Lo generado no pasó por revisión: usa Verificar o Reportar si algo no te convence."));
     root.appendChild(h("p", { class: "small num" }, h("strong", {}, "Generados hoy: " + hoyN())));
+    let gen = null;
+    const actualizar = () => { if (gen) gen.disabled = ocupado || !listo(); };
     const favs = S().favoritos;
     const tipos = TIPOS.slice().sort((a, b) => (favs.includes(b.id) ? 1 : 0) - (favs.includes(a.id) ? 1 : 0));
-    root.appendChild(grupo("1. Tipo de ejercicio", tipos.map(t => [t.id, t.nombre, favs.includes(t.id) ? "★ favorito" : null]), paso.tipo, v => { paso.tipo = v; }));
-    if (paso.tipo) root.appendChild(grupo("2. Área", TEMARIO.map(a => [a.id, a.id + " " + a.corto]), paso.area, v => { paso.area = v; paso.sub = null; }));
-    if (paso.tipo && paso.area) {
-      const area = TEMARIO.find(a => a.id === paso.area);
-      let campo = null;
-      if (paso.sub === "otra") {
-        const inp = h("input", { type: "text", maxlength: "60", placeholder: "Por ejemplo: árboles B, OAuth", "aria-label": "Tema propio", value: paso.tema });
-        inp.addEventListener("input", () => { paso.tema = inp.value; gen && (gen.disabled = !listo()); });
-        campo = h("div", { style: "margin-top:8px" }, inp);
-      }
-      root.appendChild(grupo("3. Subárea", area.subareas.map(s => [s.id, s.id + " " + s.nombre]).concat([["otra", "Otra", "Escribe un tema"]]), paso.sub, v => { paso.sub = v; }, campo));
+    root.appendChild(h("fieldset", { class: "card" }, h("legend", {}, "1. Tipo de ejercicio"),
+      h("div", { class: "types" }, tipos.map(t => opcion(paso.tipo === t.id, t.nombre, favs.includes(t.id) ? "★ favorito" : null, () => { paso.tipo = t.id; })))));
+    if (!paso.tipo) return mostrarMensaje(root);
+
+    root.appendChild(h("fieldset", { class: "card" }, h("legend", {}, "2. Áreas (una o varias)"),
+      h("div", { class: "types" }, porId(TEMARIO).map(a => opcion(paso.areas.includes(a.id), a.id + " " + a.corto, null, () => {
+        alternar(paso.areas, a.id);
+        if (!paso.areas.includes(a.id)) paso.subs = paso.subs.filter(id => areaDe(id).id !== a.id);
+      }, true)))));
+    if (!paso.areas.length) return mostrarMensaje(root);
+
+    const bloques = porId(TEMARIO.filter(a => paso.areas.includes(a.id))).map(a => {
+      const ids = a.subareas.map(x => x.id);
+      const todas = ids.every(id => paso.subs.includes(id));
+      return h("div", { class: "stack", style: "gap:8px;margin-top:8px" },
+        h("div", { class: "row", style: "justify-content:space-between" }, h("strong", {}, a.id + " " + a.corto),
+          h("button", { class: "btn ghost", type: "button", onclick: () => {
+            paso.subs = todas ? paso.subs.filter(id => !ids.includes(id)) : [...new Set(paso.subs.concat(ids))]; App.render(); } },
+            todas ? "Quitar todas" : "Elegir todas")),
+        h("div", { class: "types" }, a.subareas.map(x => opcion(paso.subs.includes(x.id), x.id + " " + x.nombre, null, () => alternar(paso.subs, x.id), true))));
+    });
+    let campo = null;
+    if (paso.otra) {
+      const inp = h("input", { type: "text", maxlength: "60", placeholder: "Por ejemplo: árboles B, OAuth", "aria-label": "Tema propio", value: paso.tema });
+      inp.addEventListener("input", () => { paso.tema = inp.value; actualizar(); });
+      campo = h("div", { style: "margin-top:8px" }, inp);
     }
-    if (paso.tipo && paso.area && paso.sub) root.appendChild(grupo("4. Cantidad", [[1, "1"], [3, "3"], [5, "5"]], paso.cantidad, v => { paso.cantidad = v; }));
-    let gen = null;
-    if (paso.tipo && paso.area && paso.sub && paso.cantidad) {
-      const ta = h("textarea", { maxlength: "200", placeholder: "Opcional: \"más difíciles\", \"con código en Java\", \"sobre lo que fallé\"", "aria-label": "Instrucción opcional, máximo 200 caracteres" });
-      ta.value = paso.instr;
-      const cuenta = h("span", { class: "soft small num" }, paso.instr.length + "/200");
-      ta.addEventListener("input", () => { paso.instr = ta.value.slice(0, 200); cuenta.textContent = paso.instr.length + "/200"; });
-      gen = h("button", { class: "btn primary block", type: "button", disabled: ocupado || !listo(), onclick: generar }, icon("sparkle"), ocupado ? "Generando…" : "Generar y practicar");
-      root.appendChild(h("section", { class: "card" }, h("label", { class: "stack", style: "gap:6px" }, h("strong", {}, "5. Instrucción (opcional)"), ta), cuenta, gen));
-    }
+    root.appendChild(h("fieldset", { class: "card" }, h("legend", {}, "3. Subáreas (una o varias)"), bloques,
+      h("div", { class: "types", style: "margin-top:12px" }, opcion(paso.otra, "Otro tema", "Escribe un tema", () => { paso.otra = !paso.otra; }, true)), campo));
+    if (!paso.subs.length && !paso.otra) return mostrarMensaje(root);
+
+    const rapidos = [1, 3, 5, 10, 20];
+    const CENTRO = ";align-items:center;justify-content:center;padding:8px 0;min-height:48px";
+    const num = h("input", { type: "number", min: "1", max: String(MAX), step: "1", inputmode: "numeric", placeholder: "Otro número (1 a " + MAX + ")",
+      "aria-label": "Cuántos ejercicios, de 1 a " + MAX, value: paso.cantidad && !rapidos.includes(paso.cantidad) ? String(paso.cantidad) : "" });
+    const botonesCant = rapidos.map(n => opcion(paso.cantidad === n, String(n), null, () => { paso.cantidad = n; }));
+    botonesCant.forEach(b => { b.style.cssText += CENTRO; });
+    num.addEventListener("input", () => {
+      const n = Number(num.value);
+      paso.cantidad = Number.isInteger(n) && n >= 1 && n <= MAX ? n : null;
+      botonesCant.forEach((b, i) => { const on = paso.cantidad === rapidos[i]; b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.cssText = (on ? ESTILO_SEL : ESTILO) + CENTRO; });
+      actualizar();
+    });
+    const nDestinos = paso.subs.length + (paso.otra ? 1 : 0);
+    root.appendChild(h("fieldset", { class: "card stack" }, h("legend", {}, "4. ¿Cuántos?"),
+      h("div", { class: "types", style: "grid-template-columns:repeat(5,1fr)" }, botonesCant), num,
+      h("p", { class: "soft small" }, "Se reparten entre " + (nDestinos === 1 ? "la subárea elegida" : "las " + nDestinos + " opciones elegidas") +
+        ". Claude los hace de " + LOTE + " en " + LOTE + ", así que muchos tardan un poco más.")));
+
+    const ta = h("textarea", { maxlength: "200", placeholder: "Opcional: \"más difíciles\", \"con código en Java\", \"sobre lo que fallé\"", "aria-label": "Instrucción opcional, máximo 200 caracteres" });
+    ta.value = paso.instr;
+    const cuenta = h("span", { class: "soft small num" }, paso.instr.length + "/200");
+    ta.addEventListener("input", () => { paso.instr = ta.value.slice(0, 200); cuenta.textContent = paso.instr.length + "/200"; });
+    gen = h("button", { class: "btn primary block", type: "button", disabled: ocupado || !listo(), onclick: generar }, icon("sparkle"),
+      ocupado ? "Generando… " + avance + " de " + (paso.cantidad || 0) : "Generar y practicar");
+    root.appendChild(h("section", { class: "card" }, h("label", { class: "stack", style: "gap:6px" }, h("strong", {}, "5. Instrucción (opcional)"), ta), cuenta, gen));
+    mostrarMensaje(root);
+  }
+  function mostrarMensaje(root) {
     if (mensaje) root.appendChild(h("p", { class: mensaje.ok ? "feedback ok" : "notice", role: "status" }, mensaje.ok ? h("span", { class: "verdict" }, icon("check"), mensaje.txt) : [icon("info"), mensaje.txt]));
   }
   // Sin Claude (Docker o doble clic): explica paso a paso cómo generar en claude.ai
@@ -214,7 +267,7 @@ const Generador = (() => {
         h("li", {}, "En el navegador abre esta dirección: ", h("a", { href: ARTEFACTO, target: "_blank", rel: "noopener" }, ARTEFACTO)),
         h("li", {}, "Si te lo pide, entra con la cuenta de claude.ai con la que se creó esa página. Si es de otra persona, pídele que te la comparta."),
         h("li", {}, "Ahí se abre esta misma app. Toca la pestaña ✨ Generador de la barra de abajo."),
-        h("li", {}, "Elige tipo, área, subárea y cantidad, y toca Generar y practicar."),
+        h("li", {}, "Elige tipo, una o varias áreas y subáreas, y cuántos quieres; toca Generar y practicar."),
         h("li", {}, "La primera vez Claude te pide permiso para usar tu cuenta: acéptalo.")),
       h("p", { class: "soft small" }, "Ojo: lo que generes y contestes ahí se queda en claude.ai. No se comparte con la app de la Mac ni con el iPhone.")));
 
@@ -226,7 +279,10 @@ const Generador = (() => {
         icon("play"), "Practicar lo generado (" + ej.length + ")")
       : h("p", { class: "soft small" }, "Todavía no tienes ejercicios generados."));
   }
-  function listo() { return !!(paso.tipo && paso.area && paso.sub && paso.cantidad && (paso.sub !== "otra" || paso.tema.trim())); }
+  function listo() {
+    return !!(paso.tipo && paso.areas.length && Number.isInteger(paso.cantidad) && paso.cantidad >= 1 && paso.cantidad <= MAX &&
+      (paso.subs.length || paso.otra) && (!paso.otra || paso.tema.trim()));
+  }
 
   // ---------- Reportar y Verificar (en cada ejercicio generado) ----------
   function reportar(ej) {

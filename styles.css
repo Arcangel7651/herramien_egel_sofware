@@ -191,7 +191,7 @@ legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg label:has(input:checked) { background: var(--accent); color: var(--accent-text); border-color: transparent; }
 .seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-input[type="text"], textarea { font: inherit; color: var(--text); width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px;
+input[type="text"], input[type="number"], textarea { font: inherit; color: var(--text); width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px;
   border: 1px solid var(--line-strong); background: var(--solid); }
 textarea { min-height: 80px; resize: vertical; }
 input::placeholder, textarea::placeholder { color: var(--text-soft); opacity: 1; }

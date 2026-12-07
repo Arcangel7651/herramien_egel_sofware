@@ -18,7 +18,8 @@ La especificación completa está en ESPECIFICACION.md: consúltala cuando neces
 - El generador es la pestaña "Generador" (✨) de la barra inferior, entre "A la medida" y
   "Mis errores", y no tiene otra entrada. Siempre se ve; solo genera con window.claude (artefacto
   de claude.ai). Sin él, explica paso a paso cómo abrirla en claude.ai y deja practicar lo ya
-  generado. Sin clave de API ni .env para esto. "Generar y practicar" genera,
+  generado. Sin clave de API ni .env para esto. Varias áreas y subáreas a la vez y cantidad libre de 1 a 30,
+  repartida entre las subáreas y pedida de 5 en 5. "Generar y practicar" genera,
   valida, guarda con generado:true y arranca la sesión. Si Práctica a la medida queda en 0,
   sale "Generar con Claude", que abre la pestaña con esos filtros.
 - Tipos: opcion, ordenar, relacionar, error, y tarjetas. "Recuerda primero" oculta
