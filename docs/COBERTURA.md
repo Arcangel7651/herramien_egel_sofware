@@ -94,8 +94,8 @@ Todos los temas tienen al menos un ejercicio.
 | 2.2.c Patrones de diseño | guía, p. 14 | 2 | 4 | 6 | 3 |
 | 2.2.d Principios SOLID | inferido | 1 | 4 | 5 | 1 |
 | 2.2.e Diagramas UML de clases y de secuencia | inferido | 1 | 2 | 3 | 1 |
-| 2.2.f Notaciones y métodos para el modelado de datos (E-R y modelo relacional) | guía, p. 14 | 2 | 1 | 4 | 1 |
-| 2.2.g Normalización | inferido | 1 | 3 | 4 | 1 |
+| 2.2.f Notaciones y métodos para el modelado de datos (E-R y modelo relacional) | guía, p. 14 | 2 | 1 | 3 | 1 |
+| 2.2.g Normalización | inferido | 1 | 3 | 5 | 1 |
 | 2.2.h Modelado de datos no relacional | guía, p. 14 | 2 | 0 | 3 | 1 |
 | 2.2.i Fragmentación y replicación de bases de datos centralizadas y distribuidas | guía, p. 14 | 2 | 0 | 3 | 1 |
 

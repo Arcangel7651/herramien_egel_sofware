@@ -19,8 +19,8 @@ la app (abajo).
 | Ejercicios por tema | Los 106 temas tienen al menos 3 |
 | Formato del examen | 303 de opción múltiple, todas con caso y 3 opciones: directo 247, completamiento 44, ordenamiento 12, y 2 casos con varias preguntas |
 | Letra correcta pareja | Disciplinar: A 34%, B 33%, C 32%. Lenguaje: 12/12/12 |
-| Pista por longitud | La correcta es la opción más larga en 36% de los casos (al azar sería 33%); validar.js avisa si pasa de 40% |
-| Claves | La revisión ciega anterior coincidió en 72 de 72. Los 167 ejercicios y preguntas de hoy los releí uno por uno y corregí 1 |
+| Pista por longitud | La correcta es la opción más larga en 35% de los casos (al azar sería 33%); validar.js avisa si pasa de 40% |
+| Claves | Dos revisiones ciegas: 72 de 72 en la anterior y 167 de 167 en los ejercicios y preguntas de hoy. En la segunda se corrigieron 16 que se adivinaban sin saber el tema, 2 con un detalle técnico y 2 con el tema mal asignado |
 | Pruebas de la app | Doble clic y Docker sin errores en consola; A la medida, Generador (con Claude simulado), simulacro, Lenguaje, panel, tarjetas y hoja de repaso |
 
 ## Lo que hace bien (y por qué ayuda a aprender)
@@ -47,7 +47,7 @@ la app (abajo).
 ## Límites que siguen
 
 - **La guía no publica los temas finos**, así que los temas inferidos son una apuesta razonable, no una garantía. Si te falta tiempo, prioriza los que cita la guía.
-- **Las claves de hoy solo las revisé yo.** Si una explicación no te convence, confía en la bibliografía de la guía; en lo generado con Claude usa Verificar o Reportar.
+- **Las claves las revisó un modelo, no un sinodal.** Dos revisiones ciegas coincidieron en todo, pero si una explicación no te convence, confía en la bibliografía de la guía; en lo generado con Claude usa Verificar o Reportar.
 - Lenguaje sigue teniendo menos preguntas que el examen: complementa con la guía interactiva de Ceneval (guias-egel.ceneval.edu.mx).
 - 100 casos antiguos usan la empresa ficticia Nimbus Software en lugar de organizaciones variadas como la guía; no cambia lo que se evalúa.
 

@@ -127,3 +127,13 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - 24 preguntas difíciles (dificultad 3), con dos casos de varias preguntas. Los ejercicios sin dificultad (ordenar, relacionar, error) cuentan como medios en el filtro.
 - Simulacro de 30, 72 o 143; el de 143 reproduce los reactivos de cada subárea. Tiempo de referencia proporcional a 4 h 30 min por 143.
 - Las pruebas de navegador dejaban procesos de Edge vivos (y una segunda corrida se conectaba al navegador de la primera). Ahora se cierran por línea de comando al terminar; nunca tocaron el Edge real, porque cada prueba usa un perfil temporal.
+
+## Revisión ciega de los 167 nuevos (7 dic 2026)
+
+- Dos subagentes resolvieron sin clave los 141 ejercicios disciplinares nuevos y las 26 preguntas de Lenguaje (lyc-11 a lyc-36); el tema asignado lo vieron solo después de responder. Coincidieron con la clave en 167 de 167, sin preguntas ambiguas ni sin respuesta.
+- Lo que sí señalaron, y se corrigió: 16 preguntas que se adivinaban sin saber el tema (distractores absurdos o con "solo" y "siempre", o el caso repetía la respuesta). Se reescribieron los distractores con errores que sí comete alguien que estudia, sin mover la letra correcta.
+- 3.3-021 decía que el método "falla" con un arreglo vacío; ahora dice que regresa NaN, porque en Java esa división no lanza excepción.
+- 2.3-023 tenía "Robusto" como distractor, pero un botón sin nombre accesible también incumple 4.1.2; se quitó para que solo una opción sea defendible.
+- Tema: 2.2-031 pasó a Normalización (2.2.g) y 2.3-019 ahora pregunta por alta fidelidad, que es su tema (antes, evolutivo frente a desechable). Todos los temas siguen con 3 o más.
+- 1.2-018: opciones en forma paralela (todas con infinitivo).
+- Se deja "80%" sin espacio en los ejercicios disciplinares, como en todo el banco técnico; Lenguaje sigue la Ortografía de la RAE ("20 %") porque evalúa la norma.
