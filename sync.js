@@ -203,7 +203,8 @@ const Sync = (() => {
     return h("button", { class: "btn ghost block", type: "button", onclick: () => { S()[campo] = true; Storage.save(); App.render(); } }, "Listo, ya no mostrar");
   }
 
-  const COMANDO = 'echo "EGEL_HOST=$(scutil --get LocalHostName).local" > .env && docker compose up -d';
+  // Reescribe solo EGEL_HOST: conserva las demás líneas del .env (por ejemplo, ANTHROPIC_API_KEY).
+  const COMANDO = '{ grep -v "^EGEL_HOST=" .env 2>/dev/null; echo "EGEL_HOST=$(scutil --get LocalHostName).local"; } > .env.nuevo && mv .env.nuevo .env && docker compose up -d';
   function tarjetaTelefono() {
     if (porHttp() && !conexionLista) cargarConexion();
     const sec = h("section", { class: "card stack" }, h("h2", { class: "row" }, icon("phone"), esTelefono() ? "Código QR de la app" : "Ábrela en tu iPhone"));

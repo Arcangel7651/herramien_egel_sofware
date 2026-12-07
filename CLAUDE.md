@@ -16,8 +16,10 @@ La especificación completa está en ESPECIFICACION.md: consúltala cuando neces
   tipos favoritos; Siguiente misión; Mis errores; simulacro; tarjetas tipo Anki;
   generador con Claude (solo si window.claude existe).
 - El generador es la pestaña "Generador" (✨) de la barra inferior, entre "A la medida" y
-  "Mis errores", y no tiene otra entrada. Siempre se ve; sin window.claude explica que se genera
-  en claude.ai y deja practicar lo ya generado. "Generar y practicar" genera,
+  "Mis errores", y no tiene otra entrada. Siempre se ve. Genera con window.claude (artefacto de
+  claude.ai) o, en Docker, con ANTHROPIC_API_KEY del .env: nginx reenvía /claude/mensajes a la
+  API (claude-haiku-5-5) y la clave nunca llega al navegador. Sin ninguna, explica paso a paso
+  las dos formas y deja practicar lo ya generado. "Generar y practicar" genera,
   valida, guarda con generado:true y arranca la sesión. Si Práctica a la medida queda en 0,
   sale "Generar con Claude", que abre la pestaña con esos filtros.
 - Tipos: opcion, ordenar, relacionar, error, y tarjetas. "Recuerda primero" oculta

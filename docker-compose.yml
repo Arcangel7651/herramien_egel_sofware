@@ -7,6 +7,9 @@ services:
       # Nombre de esta computadora en la red, para el código QR del iPhone.
       # Se guarda una sola vez en el archivo .env (ver README).
       EGEL_HOST: ${EGEL_HOST:-}
+      # Opcional: clave de la API de Anthropic para el generador (ver README, "Generador con Claude").
+      # Se queda en el servidor; vacía = el generador solo explica cómo activarlo.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       # La app se sirve directo de esta carpeta: un git pull se ve al recargar.
       - ./:/usr/share/nginx/html:ro

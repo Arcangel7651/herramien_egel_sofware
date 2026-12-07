@@ -102,6 +102,58 @@ Queda un ícono de EGEL Quest en tu pantalla de inicio y se abre a pantalla comp
 
 **Importante:** el iPhone necesita la Mac **prendida, con Docker abierto y en el mismo Wi-Fi** para abrir la app. Fuera de casa (por ejemplo, camino al examen) no carga. Para repasar en el camino, imprime antes la **Hoja de repaso final** (Más → Hoja de repaso final) o toma capturas de pantalla.
 
+## Generador con Claude (opcional)
+
+La pestaña **✨ Generador** crea ejercicios nuevos con Claude. Todo lo demás de la app funciona sin esto. Hay dos formas de activarlo; la pestaña muestra estos mismos pasos.
+
+### Forma 1. En claude.ai (sin costo extra)
+
+Usa tu suscripción de claude.ai y no instalas nada.
+
+1. En el navegador abre https://claude.ai/artifact/CGURfBGRLjZZsFwwUyUEy8
+2. Si te lo pide, entra con la cuenta de claude.ai con la que se creó esa página. Si es de otra persona, pídele que te la comparta.
+3. Ahí se abre esta misma app. Toca la pestaña **✨ Generador**.
+4. Elige tipo, área, subárea y cantidad, y toca **Generar y practicar**.
+5. La primera vez Claude te pide permiso para usar tu cuenta: acéptalo.
+
+Lo que generes y contestes ahí se queda en claude.ai. No se comparte con la app de la Mac ni con el iPhone.
+
+### Forma 2. Con tu clave en Docker
+
+El generador aparece en la app de la Mac y del iPhone, y lo generado se comparte entre los dos. La API de Anthropic se paga aparte de claude.ai. Con el modelo rápido que usa la app, 5 dólares alcanzan para miles de ejercicios.
+
+1. Entra a https://console.anthropic.com y crea una cuenta. Es distinta de claude.ai.
+2. En **Billing** agrega saldo (el mínimo que te pida).
+3. En **API Keys** toca **Create Key**, ponle de nombre EGEL Quest y copia la clave. Empieza con `sk-ant-` y solo se muestra una vez.
+4. En la Mac abre la Terminal y entra a la carpeta de la app:
+
+   ```bash
+   cd ~/EGEL-Quest
+   ```
+
+5. Pega esto cambiando `TU-CLAVE` por la clave que copiaste. Lleva **dos** signos `>>`; con uno solo se borra el nombre de la Mac que usa el código QR.
+
+   ```bash
+   echo "ANTHROPIC_API_KEY=TU-CLAVE" >> .env
+   ```
+
+6. Reinicia la app para que lea la clave:
+
+   ```bash
+   docker compose up -d
+   ```
+
+7. Recarga la página y abre la pestaña **✨ Generador**: ya aparecen los botones para generar.
+
+La clave se queda en el archivo `.env` de la Mac. No se sube a git, nginx no lo sirve y nunca llega al navegador ni al iPhone: la Mac hace la llamada a Anthropic. Con doble clic en `index.html` esta forma no funciona. El archivo `.env.example` muestra qué lleva el `.env`.
+
+| Pasa esto | Haz esto |
+|---|---|
+| El Generador sigue mostrando los pasos | Revisa que el `.env` tenga la línea `ANTHROPIC_API_KEY=sk-ant-…` (`cat .env`), corre `docker compose up -d` y recarga. |
+| Dice que la clave no es válida | Crea otra en console.anthropic.com → API Keys. Abre el `.env` con `open -e .env`, cambia la clave, guarda y corre `docker compose up -d`. |
+| Dice que no hay saldo | Agrégalo en console.anthropic.com → Billing. |
+| Quieres quitar la clave | Bórrala en console.anthropic.com → API Keys. Luego quita su línea del `.env` (`open -e .env`) y corre `docker compose up -d`. |
+
 ## Si algo no funciona
 
 | Pasa esto | Haz esto |
@@ -141,7 +193,7 @@ Docker debe estar abierto (la ballena en la barra de menú).
 | Reiniciarla | `docker compose restart` |
 | Detenerla (el progreso no se borra) | `docker compose down` |
 | Ver qué está pasando (Ctrl + C para salir) | `docker compose logs -f` |
-| Guardar otra vez el nombre de la Mac (si le cambiaste el nombre) | `echo "EGEL_HOST=$(scutil --get LocalHostName).local" > .env && docker compose up -d` |
+| Guardar otra vez el nombre de la Mac (si le cambiaste el nombre; conserva tu clave) | `{ grep -v "^EGEL_HOST=" .env; echo "EGEL_HOST=$(scutil --get LocalHostName).local"; } > .env.nuevo && mv .env.nuevo .env && docker compose up -d` |
 | Ver la dirección para el iPhone | `echo "http://$(scutil --get LocalHostName).local:8080"` |
 
 Copia de seguridad del progreso compartido, en un archivo dentro de la carpeta:

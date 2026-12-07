@@ -1,20 +1,78 @@
 // Generador de ejercicios con Claude: pestaña "Generador" de la barra inferior.
-// Genera solo si window.claude ofrece "sample" (artefacto de claude.ai). Fuera de claude.ai
-// (Docker o doble clic) la pestaña sigue visible: explica dónde se genera y deja practicar lo generado.
+// Genera de dos formas:
+//  1. Artefacto de claude.ai: window.claude ofrece "sample".
+//  2. Docker con ANTHROPIC_API_KEY en el archivo .env: nginx reenvía claude/mensajes a la API
+//     de Anthropic y la clave nunca llega al navegador.
+// Sin ninguna (doble clic, o Docker sin clave) la pestaña explica paso a paso cómo activarlo
+// y deja practicar lo ya generado.
 // Todo texto de Claude entra con textContent (helper h), nunca con innerHTML.
 const Generador = (() => {
   const S = () => Storage.get();
   let sample = null;
+  let modo = null;     // "artefacto" | "clave" | null
   let ocupado = false;
   const paso = { tipo: null, area: null, sub: null, tema: "", cantidad: null, instr: "" };
   let mensaje = null;
   let revisado = false; // ya se sabe si hay Claude
+  const MODELO = "claude-haiku-5-5"; // el rápido y económico (equivale a modelTier "quick")
 
   async function init() {
     try { sample = (await (window.claude && window.claude.use ? window.claude.use("sample") : null)) || null; }
     catch (e) { sample = null; }
+    if (sample) modo = "artefacto";
+    else { sample = await conClave(); if (sample) modo = "clave"; }
     revisado = true;
     if (/^#(medida|generador)/.test(location.hash || "")) App.render();
+  }
+
+  // ---------- Forma 2: clave de la API a través de nginx ----------
+  async function conClave() {
+    if (!/^https?:$/.test(location.protocol)) return null; // doble clic: no hay servidor
+    try {
+      const r = await fetch("claude/estado", { cache: "no-store" });
+      if (!r.ok) return null;
+      const j = await r.json();
+      return j && j.disponible === true ? { json: pedirApi } : null;
+    } catch (e) { return null; }
+  }
+  async function pedirApi(prompt) {
+    let r;
+    try {
+      r = await fetch("claude/mensajes", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ model: MODELO, max_tokens: 8000, output_config: { effort: "low" },
+          messages: [{ role: "user", content: prompt }] })
+      });
+    } catch (e) { throw { code: "red" }; }
+    if (!r.ok) {
+      let err = {};
+      try { err = (await r.json()).error || {}; } catch (e) { /* sin cuerpo JSON */ }
+      const msj = String(err.message || "").toLowerCase();
+      if (r.status === 429 || r.status === 529 || err.type === "rate_limit_error" || err.type === "overloaded_error") throw { code: "rate_limited" };
+      if (r.status === 401 || r.status === 403) throw { code: "clave" };
+      if (r.status === 402 || err.type === "billing_error" || msj.includes("credit")) throw { code: "saldo" };
+      if (r.status === 503) throw { code: "sin_clave" };
+      throw { code: "api" };
+    }
+    const m = await r.json();
+    const texto = (m.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+    return leerJson(texto);
+  }
+  // La API responde texto: quita ``` si los hay y toma el JSON.
+  function leerJson(t) {
+    t = String(t).replace(/```(?:json)?/gi, "").trim();
+    try { return JSON.parse(t); } catch (e) { /* busca el JSON dentro del texto */ }
+    const ini = t.search(/[[{]/), fin = Math.max(t.lastIndexOf("]"), t.lastIndexOf("}"));
+    if (ini >= 0 && fin > ini) { try { return JSON.parse(t.slice(ini, fin + 1)); } catch (e) { /* abajo */ } }
+    return [];
+  }
+  function textoError(code, accion) {
+    if (code === "rate_limited") return "Se alcanzó el límite de uso por ahora. Espera un minuto y vuelve a tocar " + accion + ".";
+    if (code === "not_granted") return "No hay permiso para usar Claude en esta página.";
+    if (code === "clave") return "La clave del archivo .env no es válida o ya se borró. Crea otra en console.anthropic.com → API Keys, cámbiala en el .env y vuelve a correr docker compose up -d.";
+    if (code === "saldo") return "Tu cuenta de la API de Anthropic no tiene saldo. Agrégalo en console.anthropic.com → Billing y vuelve a intentar.";
+    if (code === "sin_clave") return "El servidor ya no tiene la clave. Revisa el archivo .env y vuelve a correr docker compose up -d.";
+    return "No se pudo generar esta vez. Revisa tu conexión y vuelve a tocar " + accion + " cuando quieras.";
   }
   const visible = () => !!sample;
 
@@ -137,10 +195,7 @@ const Generador = (() => {
         ? { ok: true, txt: "Listo: " + validos.length + (validos.length === 1 ? " ejercicio nuevo" : " ejercicios nuevos") + " en tu banco." + (aviso ? " " + aviso : "") }
         : { ok: false, txt: "Claude respondió, pero ningún ejercicio cumplía el formato. Puedes intentar de nuevo cuando quieras." };
     } catch (e) {
-      const code = e && e.code;
-      if (code === "rate_limited") mensaje = { ok: false, txt: "Se alcanzó el límite de uso por ahora. Espera un minuto y vuelve a tocar Generar y practicar." };
-      else if (code === "not_granted") { mensaje = { ok: false, txt: "No hay permiso para usar Claude en esta página." }; }
-      else mensaje = { ok: false, txt: "No se pudo generar esta vez. Revisa tu conexión y vuelve a tocar Generar y practicar cuando quieras." };
+      mensaje = { ok: false, txt: textoError(e && e.code, "Generar y practicar") };
     } finally {
       ocupado = false;
     }
@@ -167,7 +222,8 @@ const Generador = (() => {
     if (!sample) return pantallaSinClaude(root);
     root.appendChild(App.head("Generador con Claude", null));
     root.appendChild(h("p", { class: "soft" }, "Elige con botones y Claude crea ejercicios nuevos; al terminar empiezas a practicarlos. Lo generado no pasó por revisión: usa Verificar o Reportar si algo no te convence."));
-    root.appendChild(h("p", { class: "small num" }, h("strong", {}, "Generados hoy: " + hoyN())));
+    root.appendChild(h("p", { class: "small num" }, h("strong", {}, "Generados hoy: " + hoyN()), " · ",
+      modo === "clave" ? "con tu clave de la API (archivo .env)" : "con tu cuenta de claude.ai"));
     const favs = S().favoritos;
     const tipos = TIPOS.slice().sort((a, b) => (favs.includes(b.id) ? 1 : 0) - (favs.includes(a.id) ? 1 : 0));
     root.appendChild(grupo("1. Tipo de ejercicio", tipos.map(t => [t.id, t.nombre, favs.includes(t.id) ? "★ favorito" : null]), paso.tipo, v => { paso.tipo = v; }));
@@ -194,13 +250,52 @@ const Generador = (() => {
     }
     if (mensaje) root.appendChild(h("p", { class: mensaje.ok ? "feedback ok" : "notice", role: "status" }, mensaje.ok ? h("span", { class: "verdict" }, icon("check"), mensaje.txt) : [icon("info"), mensaje.txt]));
   }
-  // Docker o doble clic: la pestaña sigue ahí; explica dónde se genera y deja practicar lo ya generado.
+  // Sin Claude (doble clic, o Docker sin clave): explica paso a paso las dos formas de activarlo
+  // y deja practicar lo ya generado.
+  const ARTEFACTO = "https://claude.ai/artifact/CGURfBGRLjZZsFwwUyUEy8";
+  function comando(texto) {
+    const fila = h("div", { class: "cmd" }, h("code", {}, texto));
+    if (navigator.clipboard && window.isSecureContext) {
+      const b = h("button", { class: "btn", type: "button", onclick: () => navigator.clipboard.writeText(texto).then(() => { b.textContent = "Copiado"; }, () => {}) }, "Copiar");
+      fila.appendChild(b);
+    }
+    return fila;
+  }
   function pantallaSinClaude(root) {
     root.appendChild(App.head("Generador con Claude", null));
     if (!revisado) { root.appendChild(h("p", { class: "soft", role: "status" }, "Buscando a Claude…")); return; }
+    const dobleClic = !/^https?:$/.test(location.protocol);
+    root.appendChild(h("p", { class: "notice" }, icon("info"),
+      dobleClic ? "Abriste la app con doble clic, así que aquí Claude no está conectado. Tienes dos formas de generar ejercicios nuevos:"
+        : "Esta app aún no tiene Claude conectado. Tienes dos formas de generar ejercicios nuevos; elige una:"));
+
     root.appendChild(h("section", { class: "card stack" },
-      h("p", { class: "notice" }, icon("info"), "Para generar ejercicios nuevos abre la app como artefacto en claude.ai. Aquí, en Docker o con doble clic, Claude no está disponible."),
-      h("p", { class: "soft" }, "Lo que ya generaste se guarda en tu banco y se practica igual en esta pestaña, en Práctica a la medida y en las misiones.")));
+      h("h2", {}, "Forma 1. En claude.ai (sin costo extra)"),
+      h("p", { class: "soft" }, "Usa tu suscripción de claude.ai. No necesitas instalar nada."),
+      h("ol", { class: "steps" },
+        h("li", {}, "En el navegador abre esta dirección: ", h("a", { href: ARTEFACTO, target: "_blank", rel: "noopener" }, ARTEFACTO)),
+        h("li", {}, "Si te lo pide, entra con la cuenta de claude.ai con la que se creó esa página. Si es de otra persona, pídele que te la comparta."),
+        h("li", {}, "Ahí se abre esta misma app. Toca la pestaña ✨ Generador de la barra de abajo."),
+        h("li", {}, "Elige tipo, área, subárea y cantidad, y toca Generar y practicar."),
+        h("li", {}, "La primera vez Claude te pide permiso para usar tu cuenta: acéptalo.")),
+      h("p", { class: "soft small" }, "Ojo: lo que generes y contestes ahí se queda en claude.ai. No se comparte con la app de la Mac ni con el iPhone.")));
+
+    root.appendChild(h("section", { class: "card stack" },
+      h("h2", {}, "Forma 2. Con tu clave en Docker (aquí mismo)"),
+      h("p", { class: "soft" }, "El generador aparece en esta pestaña, en la Mac y en el iPhone, y lo generado se comparte entre los dos. La API de Anthropic se paga aparte de claude.ai: con el modelo rápido, 5 dólares alcanzan para miles de ejercicios."),
+      h("ol", { class: "steps" },
+        h("li", {}, "Entra a ", h("a", { href: "https://console.anthropic.com", target: "_blank", rel: "noopener" }, "console.anthropic.com"), " y crea una cuenta. Es distinta de claude.ai."),
+        h("li", {}, "En Billing agrega saldo (el mínimo que te pida)."),
+        h("li", {}, "En API Keys toca Create Key, ponle de nombre EGEL Quest y copia la clave. Empieza con sk-ant- y solo se muestra una vez."),
+        h("li", {}, h("div", { class: "stack", style: "gap:6px" }, h("span", {}, "En la Mac abre la Terminal y entra a la carpeta de la app:"), comando("cd ~/EGEL-Quest"))),
+        h("li", {}, h("div", { class: "stack", style: "gap:6px" }, h("span", {}, "Pega esto cambiando TU-CLAVE por la clave que copiaste. Lleva dos signos >>; con uno solo se borra el nombre de la Mac que usa el código QR."),
+          comando('echo "ANTHROPIC_API_KEY=TU-CLAVE" >> .env'))),
+        h("li", {}, h("div", { class: "stack", style: "gap:6px" }, h("span", {}, "Reinicia la app para que lea la clave:"), comando("docker compose up -d"))),
+        h("li", {}, dobleClic ? "Abre la app desde http://localhost:8080 (con doble clic no funciona) y entra a esta pestaña: ya verás los botones para generar."
+          : "Recarga esta página: en esta pestaña ya verás los botones para generar.")),
+      h("p", { class: "soft small" }, "La clave se queda en el archivo .env de la Mac: no se sube a git ni llega al navegador ni al iPhone. Si algún día ya no la quieres, bórrala en console.anthropic.com.")));
+
+    root.appendChild(h("p", { class: "soft" }, "Lo que ya generaste se guarda en tu banco y se practica igual aquí, en Práctica a la medida y en las misiones."));
     const rep = new Set(S().reportados || []);
     const ej = (S().generados || []).filter(g => !rep.has(g.id));
     root.appendChild(ej.length
@@ -247,7 +342,7 @@ const Generador = (() => {
       salida.className = "small " + (coincide ? "feedback ok" : "feedback bad");
       boton.textContent = "Verificado";
     } catch (e) {
-      salida.textContent = e && e.code === "rate_limited" ? "Límite de uso alcanzado: espera un minuto y vuelve a intentar." : "No se pudo verificar esta vez.";
+      salida.textContent = textoError(e && e.code, "Verificar");
       salida.className = "notice small";
       boton.disabled = false; boton.textContent = "Verificar";
     }
