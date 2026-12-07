@@ -17,3 +17,7 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 ## Fase 2
 - Revisión independiente: el subagente recibe una versión "ciega" del banco (sin clave, sin explicaciones, con pasos y columnas revueltos), responde y solo después compara con la clave.
 - Área 3: 34 opción (25 directo, 5 completamiento, 4 ordenamiento), 5 ordenar, 5 relacionar, 5 error. Revisor: 49/49 coincidencias; se ajustaron la descripción de FaaS (3.5-009) y dos distractores de 3.2-005.
+## Fase 3
+- Mezcla por área: Área 2 = 24 opción, 3 ordenar, 3 relacionar, 3 error; Área 1 = 23, 2, 3, 3; Área 4 = 22, 3, 3, 2. Banco total 143 (103 de opción múltiple, 100% con caso; letra correcta 33/33/34%).
+- Revisores ciegos: Área 2 33/33, Área 1 31/31, Área 4 30/30. Se corrigieron: llaves de 2.2-016, explicaciones de 2.1-007 y 2.2-011, nota de ISO/IEC 25010:2023 en 1.1-008, enunciado de 1.3-008 y el caso de 4.1-005 (el texto regalaba la respuesta).
+- Completamiento y ordenamiento quedaron en 13% y 8% de la opción múltiple (la meta era ~15%): preferí no forzar más reactivos de ordenamiento para no perder claridad.
