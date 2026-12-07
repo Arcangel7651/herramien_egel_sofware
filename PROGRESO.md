@@ -10,5 +10,5 @@ VERSIÓN 0 LISTA (Área 3 completa y revisada: el revisor ciego coincidió en 49
 - [x] 5. Simulacro relámpago y gamificación
 - [x] 6. Generador con Claude
 - [x] 7. Extras (hoja de repaso, Lenguaje y comunicación, bienvenida, aviso 22:00)
-- [ ] 8. Docker y README
+- [x] 8. Docker y README
 - [ ] 9. Revisión final

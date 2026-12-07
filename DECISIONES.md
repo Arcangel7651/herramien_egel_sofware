@@ -47,3 +47,7 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - Hoja de repaso: conceptos (sin repetir) de todo ejercicio que alguna vez falló, con su explicación; una página por área al imprimir; los que siguen en Mis errores van primero.
 - Lenguaje y comunicación: estrategias de lectura y redacción + 10 preguntas de redacción indirecta (data/lenguaje.js). No cuentan en el panel disciplinar ni generan tarjetas; sí pasan a Mis errores si se fallan. Con 10 preguntas el reparto de letras es 3/3/4 (el validador solo avisa).
 - El validador compara opciones repetidas respetando mayúsculas (una pregunta de redacción trata justo de mayúsculas).
+## Fase 8
+- Agregué nginx.conf (montado también en el compose): bloquea archivos ocultos como .git, que el volumen ./ expondría a cualquiera en la misma red, y manda Cache-Control: no-cache para que tras un git pull baste recargar. Verificado: /.git/config responde 404.
+- .dockerignore solo afecta a la imagen; con el volumen montado, CLAUDE.md y los demás archivos de la carpeta sí se sirven (son inofensivos).
+- Probado: docker compose up -d --build, localhost:8080 responde 200, JS con tipo correcto, MENSAJE.txt se muestra y no hay errores de consola. El contenedor quedó corriendo.
