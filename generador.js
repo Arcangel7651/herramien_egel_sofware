@@ -1,0 +1,233 @@
+// Generador de ejercicios con Claude. Solo existe si window.claude ofrece "sample" (artefacto de claude.ai).
+// Fuera de claude.ai (Docker o doble clic) la pantalla y su botón no aparecen.
+// Todo texto de Claude entra con textContent (helper h), nunca con innerHTML.
+const Generador = (() => {
+  const S = () => Storage.get();
+  let sample = null;
+  let ocupado = false;
+  const paso = { tipo: null, area: null, sub: null, tema: "", cantidad: null, instr: "" };
+  let mensaje = null, ultimos = [];
+
+  async function init() {
+    try { sample = (await (window.claude && window.claude.use ? window.claude.use("sample") : null)) || null; }
+    catch (e) { sample = null; }
+    if (sample && /^#(mas|generador)/.test(location.hash || "")) App.render();
+    if (!sample && location.hash.startsWith("#generador")) App.go("inicio");
+  }
+  const visible = () => !!sample;
+
+  // ---------- Esquemas mínimos por tipo ----------
+  const ESQUEMAS = {
+    opcion: '{"caso":"...","enunciado":"...","opciones":["...","...","..."],"correcta":0,"explicacion":"...","porQueNo":["","por qué falla B","por qué falla C"],"concepto":"..."}',
+    ordenar: '{"enunciado":"Ordena ...","pasos":["paso 1","paso 2","paso 3","paso 4"],"explicacion":"...","concepto":"..."}',
+    relacionar: '{"enunciado":"Relaciona ...","pares":[["concepto","descripción"],["...","..."],["...","..."],["...","..."]],"explicacion":"...","concepto":"..."}',
+    error: '{"enunciado":"... ¿Qué línea está mal?","lineas":["...","...","...","..."],"error":2,"correccion":"línea corregida","explicacion":"...","concepto":"..."}',
+    tarjetas: '{"frente":"pregunta corta","reverso":"respuesta de máximo 2 líneas"}'
+  };
+  const tipoReal = (t) => (t === "recuerda" ? "opcion" : t);
+
+  function armarPrompt() {
+    const area = TEMARIO.find(a => a.id === paso.area);
+    const t = tipoReal(paso.tipo);
+    let esquema = ESQUEMAS[t];
+    const lineas = ["Genera " + paso.cantidad + " ejercicio(s) de práctica para el EGEL Plus ISOFT (Ceneval), tipo " + t + "."];
+    if (paso.sub === "otra") {
+      lineas.push("Área: " + area.nombre + ". Tema: " + paso.tema + ".");
+      lineas.push("Agrega a cada uno \"subarea\" con una de: " + area.subareas.map(s => s.id + " " + s.nombre).join("; ") + ".");
+      esquema = esquema.replace("{", '{"subarea":"' + area.subareas[0].id + '",');
+    } else {
+      const s = area.subareas.find(x => x.id === paso.sub);
+      lineas.push("Subárea " + s.id + " " + s.nombre + ". Temas: " + s.temas + ".");
+    }
+    if (paso.instr.trim()) lineas.push("Instrucción: " + paso.instr.trim());
+    lineas.push("Esquema de cada elemento: " + esquema);
+    const reglas = ["español de México", "caso de la empresa ficticia Nimbus Software"];
+    if (t === "opcion") reglas.push("3 opciones y una sola correcta (correcta = índice 0-2), porQueNo vacío en la correcta");
+    if (t === "relacionar") reglas.push("4 pares de conceptos que se confunden");
+    if (t === "error") reglas.push("un solo error claro; error = índice de la línea");
+    if (t !== "tarjetas") reglas.push("explicacion de máx. 40 palabras");
+    reglas.push("responde solo con un arreglo JSON");
+    lineas.push("Reglas: " + reglas.join("; ") + ".");
+    return lineas.join("\n");
+  }
+
+  // ---------- Validación contra el esquema ----------
+  const txt = (x) => typeof x === "string" && x.trim().length > 0;
+  function validar(o, t) {
+    if (!o || typeof o !== "object") return false;
+    if (t === "tarjetas") return txt(o.frente) && txt(o.reverso);
+    if (!txt(o.enunciado) || !txt(o.explicacion) || !txt(o.concepto)) return false;
+    if (t === "opcion") {
+      if (!Array.isArray(o.opciones) || o.opciones.length !== 3 || !o.opciones.every(txt)) return false;
+      if (![0, 1, 2].includes(o.correcta)) return false;
+      if (new Set(o.opciones.map(x => x.trim().toLowerCase())).size !== 3) return false;
+      if (!Array.isArray(o.porQueNo) || o.porQueNo.length !== 3) return false;
+      if (!o.porQueNo.every((r, i) => i === o.correcta || txt(r))) return false;
+      return true;
+    }
+    if (t === "ordenar") return Array.isArray(o.pasos) && o.pasos.length >= 3 && o.pasos.length <= 8 && o.pasos.every(txt) && new Set(o.pasos).size === o.pasos.length;
+    if (t === "relacionar") return Array.isArray(o.pares) && o.pares.length === 4 && o.pares.every(p => Array.isArray(p) && p.length === 2 && p.every(txt)) && new Set(o.pares.map(p => p[0])).size === 4 && new Set(o.pares.map(p => p[1])).size === 4;
+    if (t === "error") return Array.isArray(o.lineas) && o.lineas.length >= 2 && o.lineas.every(txt) && Number.isInteger(o.error) && o.error >= 0 && o.error < o.lineas.length && txt(o.correccion);
+    return false;
+  }
+  // Copia solo los campos del esquema (nada extra de la respuesta).
+  function limpiar(o, t) {
+    const campos = { opcion: ["caso", "enunciado", "opciones", "correcta", "explicacion", "porQueNo", "concepto"], ordenar: ["enunciado", "pasos", "explicacion", "concepto"],
+      relacionar: ["enunciado", "pares", "explicacion", "concepto"], error: ["enunciado", "lineas", "error", "correccion", "explicacion", "concepto"], tarjetas: ["frente", "reverso"] }[t];
+    const r = {}; campos.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; });
+    if (t === "opcion") { r.porQueNo = r.porQueNo.map((x, i) => (i === r.correcta ? "" : x)); r.formato = "directo"; if (!txt(r.caso)) delete r.caso; }
+    return r;
+  }
+  function comoArreglo(v) {
+    if (Array.isArray(v)) return v;
+    if (v && typeof v === "object") { const arr = Object.values(v).find(Array.isArray); if (arr) return arr; if (v.enunciado || v.frente) return [v]; }
+    return [];
+  }
+
+  function contarHoy(n) {
+    const g = S().generadosHoy || (S().generadosHoy = { fecha: "", n: 0 });
+    if (g.fecha !== App.hoy()) { g.fecha = App.hoy(); g.n = 0; }
+    g.n += n;
+  }
+  function hoyN() { const g = S().generadosHoy; return g && g.fecha === App.hoy() ? g.n : 0; }
+
+  async function generar() {
+    if (ocupado || !sample) return;
+    ocupado = true; mensaje = null; ultimos = []; App.render();
+    const t = tipoReal(paso.tipo);
+    try {
+      const resp = await sample.json(armarPrompt(), { modelTier: "quick" });
+      const area = TEMARIO.find(a => a.id === paso.area);
+      const subsArea = area.subareas.map(s => s.id);
+      const lista = comoArreglo(resp).slice(0, paso.cantidad);
+      const validos = lista.filter(o => validar(o, t));
+      const sello = Date.now().toString(36);
+      validos.forEach((o, i) => {
+        const sub = paso.sub === "otra" ? (subsArea.includes(o.subarea) ? o.subarea : subsArea[0]) : paso.sub;
+        const limpio = limpiar(o, t);
+        const id = "g-" + sub + "-" + sello + "-" + i;
+        if (t === "tarjetas") {
+          S().tarjetasExtra[id] = Object.assign({ id, subarea: sub, generado: true }, limpio);
+        } else {
+          S().generados.push(Object.assign({ id, area: area.id, subarea: sub, tipo: t, generado: true }, limpio));
+        }
+        ultimos.push({ id, tarjeta: t === "tarjetas" });
+      });
+      contarHoy(validos.length);
+      Storage.save(); App.invalidarBanco();
+      const descartados = lista.length - validos.length;
+      mensaje = validos.length
+        ? { ok: true, txt: "Listo: " + validos.length + (validos.length === 1 ? " ejercicio nuevo" : " ejercicios nuevos") + " en tu banco." + (descartados ? " Descarté " + descartados + " que no cumplían el formato." : "") }
+        : { ok: false, txt: "Claude respondió, pero ningún ejercicio cumplía el formato. Puedes intentar de nuevo cuando quieras." };
+    } catch (e) {
+      const code = e && e.code;
+      if (code === "rate_limited") mensaje = { ok: false, txt: "Se alcanzó el límite de uso por ahora. Espera un minuto y vuelve a tocar Generar." };
+      else if (code === "not_granted") { mensaje = { ok: false, txt: "No hay permiso para usar Claude en esta página." }; }
+      else mensaje = { ok: false, txt: "No se pudo generar esta vez. Revisa tu conexión y vuelve a tocar Generar cuando quieras." };
+    } finally {
+      ocupado = false;
+      if (location.hash.startsWith("#generador")) App.render();
+    }
+  }
+
+  // ---------- Pantalla ----------
+  function grupo(titulo, opciones, actual, onPick, extra) {
+    return h("fieldset", { class: "card" }, h("legend", {}, titulo),
+      h("div", { class: "types" }, opciones.map(([v, etiqueta, sub]) => h("button", {
+        class: "type", type: "button", "aria-pressed": actual === v ? "true" : "false", style: actual === v ? "border-color:var(--accent);background:var(--accent-soft);min-height:56px;padding-right:12px" : "min-height:56px;padding-right:12px",
+        onclick: () => { onPick(v); App.render(); } }, h("strong", {}, etiqueta), sub ? h("span", { class: "soft" }, sub) : null))),
+      extra || null);
+  }
+  function pantalla(root) {
+    if (!sample) { App.go("inicio"); return; }
+    root.appendChild(App.head("Generador con Claude", "#mas"));
+    root.appendChild(h("p", { class: "soft" }, "Elige con botones y Claude crea ejercicios nuevos para tu banco. Lo generado no pasó por revisión: usa Verificar o Reportar si algo no te convence."));
+    root.appendChild(h("p", { class: "small num" }, h("strong", {}, "Generados hoy: " + hoyN())));
+    const favs = S().favoritos;
+    const tipos = TIPOS.slice().sort((a, b) => (favs.includes(b.id) ? 1 : 0) - (favs.includes(a.id) ? 1 : 0));
+    root.appendChild(grupo("1. Tipo de ejercicio", tipos.map(t => [t.id, t.nombre, favs.includes(t.id) ? "★ favorito" : null]), paso.tipo, v => { paso.tipo = v; }));
+    if (paso.tipo) root.appendChild(grupo("2. Área", TEMARIO.map(a => [a.id, a.id + " " + a.corto]), paso.area, v => { paso.area = v; paso.sub = null; }));
+    if (paso.tipo && paso.area) {
+      const area = TEMARIO.find(a => a.id === paso.area);
+      let campo = null;
+      if (paso.sub === "otra") {
+        const inp = h("input", { type: "text", maxlength: "60", placeholder: "Por ejemplo: árboles B, OAuth", "aria-label": "Tema propio", value: paso.tema });
+        inp.addEventListener("input", () => { paso.tema = inp.value; gen && (gen.disabled = !listo()); });
+        campo = h("div", { style: "margin-top:8px" }, inp);
+      }
+      root.appendChild(grupo("3. Subárea", area.subareas.map(s => [s.id, s.id + " " + s.nombre]).concat([["otra", "Otra", "Escribe un tema"]]), paso.sub, v => { paso.sub = v; }, campo));
+    }
+    if (paso.tipo && paso.area && paso.sub) root.appendChild(grupo("4. Cantidad", [[1, "1"], [3, "3"], [5, "5"]], paso.cantidad, v => { paso.cantidad = v; }));
+    let gen = null;
+    if (paso.tipo && paso.area && paso.sub && paso.cantidad) {
+      const ta = h("textarea", { maxlength: "200", placeholder: "Opcional: \"más difíciles\", \"con código en Java\", \"sobre lo que fallé\"", "aria-label": "Instrucción opcional, máximo 200 caracteres" });
+      ta.value = paso.instr;
+      const cuenta = h("span", { class: "soft small num" }, paso.instr.length + "/200");
+      ta.addEventListener("input", () => { paso.instr = ta.value.slice(0, 200); cuenta.textContent = paso.instr.length + "/200"; });
+      gen = h("button", { class: "btn primary block", type: "button", disabled: ocupado || !listo(), onclick: generar }, icon("sparkle"), ocupado ? "Generando…" : "Generar");
+      root.appendChild(h("section", { class: "card" }, h("label", { class: "stack", style: "gap:6px" }, h("strong", {}, "5. Instrucción (opcional)"), ta), cuenta, gen));
+    }
+    if (mensaje) root.appendChild(h("p", { class: mensaje.ok ? "feedback ok" : "notice", role: "status" }, mensaje.ok ? h("span", { class: "verdict" }, icon("check"), mensaje.txt) : [icon("info"), mensaje.txt]));
+    if (ultimos.length) {
+      const ej = ultimos.filter(u => !u.tarjeta).map(u => ({ id: u.id }));
+      root.appendChild(h("div", { class: "stack" },
+        ej.length ? h("button", { class: "btn primary block", type: "button", onclick: () => App.iniciarSesion({ tipo: "practica", titulo: "Ejercicios generados", cola: ej }) }, icon("play"), "Practicar ahora") : null,
+        ultimos.some(u => u.tarjeta) ? h("a", { class: "btn", href: "#tarjetas" }, icon("cards"), "Ver tarjetas") : null));
+    }
+  }
+  function listo() { return !!(paso.tipo && paso.area && paso.sub && paso.cantidad && (paso.sub !== "otra" || paso.tema.trim())); }
+
+  // ---------- Reportar y Verificar (en cada ejercicio generado) ----------
+  function reportar(ej) {
+    S().reportados.push(ej.id);
+    S().generados = S().generados.filter(g => g.id !== ej.id);
+    delete S().errores[ej.id];
+    Storage.save(); App.invalidarBanco();
+    App.toast("Reportado: lo quité de tu banco.");
+  }
+  async function verificar(ej, salida, boton) {
+    if (!sample) return;
+    boton.disabled = true; boton.textContent = "Verificando…";
+    let pregunta, esperado, leer;
+    if (ej.tipo === "opcion") {
+      pregunta = (ej.caso ? ej.caso + "\n" : "") + ej.enunciado + "\n" + ej.opciones.map((o, i) => i + ") " + o).join("\n") + '\nResponde solo JSON {"respuesta": índice 0-2}.';
+      esperado = ej.correcta; leer = v => v && v.respuesta;
+    } else if (ej.tipo === "error") {
+      pregunta = ej.enunciado + "\n" + ej.lineas.map((l, i) => i + ") " + l).join("\n") + '\nResponde solo JSON {"respuesta": índice de la línea con el error}.';
+      esperado = ej.error; leer = v => v && v.respuesta;
+    } else if (ej.tipo === "ordenar") {
+      const rev = barajar(ej.pasos.map((_, i) => i));
+      pregunta = ej.enunciado + "\n" + rev.map((idx, k) => k + ") " + ej.pasos[idx]).join("\n") + '\nResponde solo JSON {"respuesta": [índices en el orden correcto]}.';
+      esperado = JSON.stringify(ej.pasos.map((_, i) => rev.indexOf(i))); leer = v => v && JSON.stringify(v.respuesta);
+    } else {
+      const rev = barajar(ej.pares.map((_, i) => i));
+      pregunta = ej.enunciado + "\nConceptos:\n" + ej.pares.map((p, i) => i + ") " + p[0]).join("\n") + "\nDescripciones:\n" + rev.map((idx, k) => k + ") " + ej.pares[idx][1]).join("\n") +
+        '\nResponde solo JSON {"respuesta": [para cada descripción en orden, el índice de su concepto]}.';
+      esperado = JSON.stringify(rev); leer = v => v && JSON.stringify(v.respuesta);
+    }
+    try {
+      const v = await sample.json("Resuelve este ejercicio del EGEL Plus ISOFT. " + pregunta, { modelTier: "quick" });
+      const coincide = leer(v) === esperado;
+      salida.textContent = "";
+      append(salida, [coincide ? icon("check") : icon("x"), coincide ? " Claude respondió sin ver la clave y coincide." : " Claude respondió otra cosa sin ver la clave. Revisa la explicación; si no te convence, repórtalo."]);
+      salida.className = "small " + (coincide ? "feedback ok" : "feedback bad");
+      boton.textContent = "Verificado";
+    } catch (e) {
+      salida.textContent = e && e.code === "rate_limited" ? "Límite de uso alcanzado: espera un minuto y vuelve a intentar." : "No se pudo verificar esta vez.";
+      salida.className = "notice small";
+      boton.disabled = false; boton.textContent = "Verificar";
+    }
+  }
+  function acciones(ej, cont) {
+    if (!ej.generado) return;
+    const salida = h("p", { role: "status" });
+    const bVer = h("button", { class: "btn", type: "button", disabled: !sample, onclick: () => verificar(ej, salida, bVer) }, icon("check"), "Verificar");
+    const bRep = h("button", { class: "btn", type: "button", onclick: () => { reportar(ej); bRep.disabled = true; bVer.disabled = true; bRep.textContent = "Reportado"; } }, icon("flag"), "Reportar");
+    cont.appendChild(h("div", { class: "card stack" },
+      h("span", { class: "tag ai" }, icon("sparkle"), "Generado por IA"),
+      h("div", { class: "grid2" }, bVer, bRep), salida));
+  }
+
+  App.registrarPantalla("generador", { render: pantalla, visible });
+  return { init, acciones, visible };
+})();

@@ -32,3 +32,11 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - Confeti al subir de nivel y al dominar una subárea (80%), una sola vez por subárea.
 - Simulacro: 30 de opción múltiple repartidas por residuo mayor (Desarrollo 10, Diseño 7, Análisis 7, Gestión 6); sin retroalimentación hasta el final, como en el examen; cronómetro que cuenta hacia arriba, sin límite. Resultados por área y por subárea; los errores pasan a Mis errores.
 - El termómetro vive en el inicio junto con nivel, logros y racha.
+## Fase 6
+- Se usa la API documentada de los artefactos: `await window.claude.use("sample")` (puede resolver unos segundos después de cargar, o null) y `sample.json(prompt, { modelTier: "quick" })`. Si es null, la pantalla y su botón no aparecen y #generador regresa al inicio sin mensajes.
+- "Recuerda primero" genera ejercicios de opción múltiple (se practican con opciones ocultas). "Tarjetas" genera {frente, reverso} y entran al mazo de su área.
+- "Otra" (tema propio): el prompt pide a Claude que elija la subárea del área seleccionada; si responde una inválida, va a la primera subárea del área.
+- Validación: se aceptan solo los campos del esquema (lo demás se descarta), 3 opciones distintas con una correcta, porQueNo con la correcta vacía, etc. Los inválidos se descartan y se avisa cuántos.
+- Errores: rate_limited pide esperar un minuto; not_granted avisa que no hay permiso; cualquier otro muestra un mensaje. Nunca reintenta solo.
+- Verificar manda el ejercicio sin la clave (en ordenar y relacionar, revuelto) y compara la respuesta.
+- No publiqué la app como artefacto de claude.ai: es una acción hacia fuera que te toca pedir (la especificación lo deja así). Probé el generador con un window.claude simulado.
