@@ -56,7 +56,44 @@ Si el QR de la "Opción 1" no abre, usa el segundo. También puedes escribir la 
 | El iPhone dice "Sin conexión con la Mac" | Igual que arriba. Tu avance se guarda en el iPhone y se combina al volver la conexión. |
 | Quieres guardar una copia | Más → **Exportar progreso.json**. Para recuperarla: Más → **Importar progreso.json** (se combina con lo que ya tienes). |
 
-Para detener la app: en la Terminal, dentro de la carpeta, `docker compose down`. Tu progreso no se borra. Solo se borraría con `docker compose down -v`.
+## Comandos de Terminal
+
+Para hacer a mano lo que hace el doble clic, o para revisar algo. Abre la **Terminal** (Cmd + Espacio, escribe "Terminal") y entra primero a la carpeta de la app:
+
+```bash
+cd ~/EGEL-Quest
+```
+
+Docker Desktop debe estar abierto (la ballena en la barra de menú).
+
+| Para | Comando |
+|---|---|
+| Arrancar la app | `docker compose up -d --build` |
+| Abrirla en el navegador | `open http://localhost:8080` |
+| Ver si está corriendo | `docker compose ps` (debe decir `Up`) |
+| Actualizar a la versión más nueva | `git pull && docker compose up -d --build` |
+| Reiniciarla | `docker compose restart` |
+| Detenerla (el progreso no se borra) | `docker compose down` |
+| Ver qué está pasando (Ctrl + C para salir) | `docker compose logs -f` |
+| Hacer todo lo del doble clic desde la Terminal | `./"Iniciar EGEL Quest.command"` |
+| Si el doble clic dice "permiso denegado" | `chmod +x "Iniciar EGEL Quest.command"` |
+
+Direcciones para abrirla en el iPhone (el QR de la app muestra las mismas):
+
+```bash
+echo "http://$(scutil --get LocalHostName).local:8080"
+echo "http://$(ipconfig getifaddr en0):8080"
+```
+
+Copia de seguridad del progreso compartido, en un archivo dentro de la carpeta:
+
+```bash
+docker compose cp egel-quest:/var/lib/egel/sync/progreso.json ./respaldo-progreso.json
+```
+
+Para recuperarla, abre la app y usa **Más → Importar progreso.json** con ese archivo.
+
+**Cuidado:** `docker compose down -v` borra el progreso compartido. Úsalo solo si quieres empezar de cero. Aun así queda la copia guardada en cada dispositivo, que se vuelve a subir la próxima vez que lo abras.
 
 ## Sin Docker
 
