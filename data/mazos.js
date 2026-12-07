@@ -17,12 +17,12 @@ const TARJETAS = [
   { id: "t-1.3-01", subarea: "1.3", frente: "¿Qué significa INVEST en historias de usuario?", reverso: "Independiente, Negociable, Valiosa, Estimable, Pequeña (Small) y Comprobable (Testable)." },
   { id: "t-1.3-02", subarea: "1.3", frente: "¿Qué es un actor en un caso de uso?", reverso: "Un rol externo (persona o sistema) que interactúa con el sistema. Ej.: Cliente, Pasarela de pagos." },
   { id: "t-1.3-03", subarea: "1.3", frente: "¿Qué es una épica?", reverso: "Una historia de usuario grande que se divide en historias más pequeñas antes de construirse." },
-  { id: "t-1.3-04", subarea: "1.3", frente: "¿Qué es la trazabilidad hacia atrás?", reverso: "Vincular un requerimiento con su origen: quién lo pidió y por qué." },
+  { id: "t-1.3-04", subarea: "1.3", frente: "¿Qué es la trazabilidad hacia atrás?", reverso: "Rastrear hacia el origen: del requerimiento a quién lo pidió y por qué, y del diseño o código al requerimiento que lo justifica. (Hacia adelante: del requerimiento a lo que lo implementa.)" },
   { id: "t-1.3-05", subarea: "1.3", frente: "¿Qué describe la postcondición de un caso de uso?", reverso: "El estado en que queda el sistema al terminar con éxito. Ej.: el pedido queda registrado como pagado." },
   // 2.1 Diseño arquitectónico
   { id: "t-2.1-01", subarea: "2.1", frente: "¿Qué es la arquitectura cliente-servidor?", reverso: "Clientes que piden servicios por red a servidores que los atienden. Ej.: navegador y servidor web." },
   { id: "t-2.1-02", subarea: "2.1", frente: "¿Qué hace un API Gateway en microservicios?", reverso: "Es el punto de entrada único: enruta peticiones a los servicios y centraliza autenticación y límites de uso." },
-  { id: "t-2.1-03", subarea: "2.1", frente: "Menciona tácticas para mejorar el desempeño.", reverso: "Caché, balanceo de carga, concurrencia y reducir la demanda de recursos." },
+  { id: "t-2.1-03", subarea: "2.1", frente: "Menciona 4 tácticas arquitectónicas para mejorar el desempeño.", reverso: "Caché, balanceo de carga, concurrencia y menos comunicación entre componentes (agrupar operaciones críticas en pocos componentes)." },
   { id: "t-2.1-04", subarea: "2.1", frente: "¿Qué es la arquitectura de repositorio?", reverso: "Los componentes comparten un almacén central de datos y se comunican a través de él. Ej.: un IDE con su modelo del proyecto." },
   { id: "t-2.1-05", subarea: "2.1", frente: "¿Qué es la arquitectura hexagonal (puertos y adaptadores)?", reverso: "El dominio queda al centro y se comunica con base de datos, interfaz y servicios externos mediante puertos (interfaces) y adaptadores." },
   // 2.2 Diseño de módulos, componentes y datos
@@ -77,11 +77,11 @@ const TARJETAS = [
   { id: "t-4.2-01", subarea: "4.2", frente: "¿Qué es una prueba de sistema?", reverso: "La prueba del sistema integrado completo contra sus requerimientos funcionales y no funcionales." },
   { id: "t-4.2-02", subarea: "4.2", frente: "¿Qué es una inspección de software?", reverso: "Una revisión formal por pares de código o documentos, con roles y lista de verificación, sin ejecutar el programa." },
   { id: "t-4.2-03", subarea: "4.2", frente: "¿Qué es el aseguramiento de la calidad (SQA)?", reverso: "Actividades planeadas para que el proceso y el producto cumplan los estándares de calidad." },
-  { id: "t-4.2-04", subarea: "4.2", frente: "¿Con qué fórmulas se calcula la complejidad ciclomática?", reverso: "V(G) = aristas − nodos + 2, o bien número de decisiones + 1." },
+  { id: "t-4.2-04", subarea: "4.2", frente: "¿Con qué fórmulas se calcula la complejidad ciclomática?", reverso: "V(G) = aristas − nodos + 2 = nodos predicado + 1 = número de regiones del grafo de flujo." },
   { id: "t-4.2-05", subarea: "4.2", frente: "¿Cuáles son los 5 niveles de madurez de CMMI?", reverso: "1 Inicial, 2 Gestionado, 3 Definido, 4 Gestionado cuantitativamente y 5 En optimización." },
   // 4.3 Metodologías de desarrollo
-  { id: "t-4.3-01", subarea: "4.3", frente: "¿Qué valora el Manifiesto Ágil?", reverso: "Individuos e interacciones, software funcionando, colaboración con el cliente y respuesta ante el cambio." },
-  { id: "t-4.3-02", subarea: "4.3", frente: "¿Qué hace el Scrum Master?", reverso: "Facilita Scrum, ayuda a eliminar impedimentos y apoya al equipo y a la organización a mejorar." },
+  { id: "t-4.3-01", subarea: "4.3", frente: "¿Qué valora el Manifiesto Ágil?", reverso: "Individuos e interacciones sobre procesos y herramientas; software funcionando sobre documentación extensiva; colaboración con el cliente sobre negociación contractual; respuesta ante el cambio sobre seguir un plan." },
+  { id: "t-4.3-02", subarea: "4.3", frente: "¿Qué hace el Scrum Master?", reverso: "Establece Scrum y responde por la efectividad del equipo: enseña Scrum, elimina impedimentos y sirve al equipo, al Product Owner y a la organización." },
   { id: "t-4.3-03", subarea: "4.3", frente: "¿Qué es DevOps?", reverso: "Una cultura y un conjunto de prácticas que unen desarrollo y operaciones con automatización, CI/CD y monitoreo." },
   { id: "t-4.3-04", subarea: "4.3", frente: "¿Qué es el Objetivo del Producto (Product Goal) en Scrum?", reverso: "El objetivo a largo plazo del producto; es el compromiso del Product Backlog." },
   { id: "t-4.3-05", subarea: "4.3", frente: "¿Qué mide el lead time en Kanban?", reverso: "El tiempo desde que se solicita una tarea hasta que se entrega." }
