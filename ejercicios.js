@@ -147,7 +147,7 @@ const Ejercicios = (() => {
           h("span", { class: "txt" }, ej.pasos[idx]),
           hecho ? null : h("button", { class: "iconbtn", type: "button", "aria-label": "Subir: " + ej.pasos[idx], disabled: pos === 0, onclick: () => mover(pos, pos - 1) }, icon("up")),
           hecho ? null : h("button", { class: "iconbtn", type: "button", "aria-label": "Bajar: " + ej.pasos[idx], disabled: pos === orden.length - 1, onclick: () => mover(pos, pos + 1) }, icon("down")));
-        if (hecho) li.classList.add(idx === pos ? "ok" : "bad");
+        if (hecho) { li.classList.add(idx === pos ? "ok" : "bad"); li.appendChild(h("span", { class: "mark-line", "aria-label": idx === pos ? "Posición correcta" : "Posición incorrecta" }, icon(idx === pos ? "check" : "x"))); }
         li.addEventListener("dragstart", () => { arrastrado = pos; li.classList.add("dragging"); });
         li.addEventListener("dragend", () => li.classList.remove("dragging"));
         li.addEventListener("dragover", e => e.preventDefault());
@@ -222,7 +222,8 @@ const Ejercicios = (() => {
       lineas.forEach(b => b.disabled = true);
       if (opts.feedback === false) { opts.onDone(ok); return; }
       lineas[ej.error].classList.add("ok");
-      if (!ok) lineas[i].classList.add("bad");
+      lineas[ej.error].appendChild(h("span", { class: "mark-line" }, icon("check"), "Error aquí"));
+      if (!ok) { lineas[i].classList.add("bad"); lineas[i].appendChild(h("span", { class: "mark-line" }, icon("x"), "Tu respuesta")); }
       root.appendChild(feedback(ok, h("div", { class: "stack", style: "gap:4px" },
         h("p", {}, h("strong", {}, "Línea con el error: "), String(ej.error + 1)),
         ej.correccion ? h("p", {}, h("strong", {}, "Corrección: "), h("span", { class: "mono" }, ej.correccion)) : null), ej));

@@ -51,3 +51,8 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - Agregué nginx.conf (montado también en el compose): bloquea archivos ocultos como .git, que el volumen ./ expondría a cualquiera en la misma red, y manda Cache-Control: no-cache para que tras un git pull baste recargar. Verificado: /.git/config responde 404.
 - .dockerignore solo afecta a la imagen; con el volumen montado, CLAUDE.md y los demás archivos de la carpeta sí se sirven (son inofensivos).
 - Probado: docker compose up -d --build, localhost:8080 responde 200, JS con tipo correcto, MENSAJE.txt se muestra y no hay errores de consola. El contenedor quedó corriendo.
+## Fase 9
+- El detector de la skill de diseño marcó la franja lateral de color en las tarjetas de área; la dejé porque la especificación la pide expresamente ("franja lateral de la tarjeta").
+- Contraste: los números de área (1-4) no llegaban a AA en su color; ahora usan el color de texto y el color del área queda en fondo y borde.
+- En "Encuentra el error" y "Ordenar" agregué ícono y texto por línea al revisar (antes solo color).
+- Botones de ordenar y de relacionar subieron de 44 a 48 px.
