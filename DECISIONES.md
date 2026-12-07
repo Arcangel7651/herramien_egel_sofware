@@ -56,3 +56,26 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - Contraste: los números de área (1-4) no llegaban a AA en su color; ahora usan el color de texto y el color del área queda en fondo y borde.
 - En "Encuentra el error" y "Ordenar" agregué ícono y texto por línea al revisar (antes solo color).
 - Botones de ordenar y de relacionar subieron de 44 a 48 px.
+## Cambios posteriores: Mac + iPhone y sin aviso nocturno
+- Quité el aviso de las 22:00 (a petición): la app se usa a cualquier hora. También se borra el campo avisoNoche de progresos viejos. La especificación lo pedía; esta petición manda.
+- Progreso compartido sin cuentas ni servicios externos: el mismo contenedor guarda una copia en sync/progreso.json (nginx con PUT de WebDAV, limitado a ese único archivo y a GET/PUT) dentro del volumen de Docker "progreso". Sobrevive a reinicios y a "docker compose down" (no a "down -v").
+- Se combina en vez de sobrescribir, para que practicar en los dos nunca borre nada:
+  - Por ejercicio gana la copia con más intentos (a igualdad, la más reciente), y su estado en Mis errores va con ella. Así un error que salió en un dispositivo no revive desde el otro.
+  - Toman el máximo: XP, mejor racha, misiones y simulacros.
+  - Se unen: logros, tarjetas creadas, ejercicios generados y reportados.
+  - Tarjetas: "difícil" se conserva y queda el retiro más reciente.
+  - Preferencias, racha actual y sesión: las del dispositivo que guardó más recientemente.
+  - Límite aceptado: si los dos contestan el mismo ejercicio sin sincronizar entre medio, se pierde uno de esos intentos del conteo (el último resultado sí queda). Con XP pasa igual. Con uso normal, uno a la vez, no ocurre.
+- Cuándo se sincroniza: 1.2 s después de cada guardado, al abrir, al volver a la pestaña o app y cada 20 s si está visible. La sesión o el mazo abiertos en pantalla no se reemplazan, y solo se vuelven a dibujar pantallas sin trabajo a medias.
+- Sin red el avance se queda en el dispositivo y se combina al volver. Con doble clic (file://) o en un servidor sin el endpoint, la sincronización se apaga y Más lo explica.
+- Importar un progreso.json ahora se combina con la copia del servidor. Si reemplazara, la otra copia lo volvería a combinar de todos modos.
+- Lanzador "Iniciar EGEL Quest.command" (doble clic en la Mac):
+  - Abre Docker si hace falta, hace git pull --ff-only, corre docker compose up -d --build y abre localhost:8080.
+  - Escribe conexion.json con http://<LocalHostName>.local:8080 y la IP de en0/en1. Lo ignoran git y Docker.
+  - El cuerpo va en main() con "main; exit" en una sola línea, para que un git pull que cambie el archivo no rompa la ejecución en curso.
+  - .gitattributes fuerza LF y el archivo se versiona con permiso de ejecución.
+- El código QR se genera dentro de la app con qrcode-generator 1.4.4 (MIT, Kazuhiko Arase), copiado en vendor/ para no depender de internet. Va oscuro sobre blanco aunque esté el modo oscuro, porque así lo leen las cámaras. Se muestran dos QR: el nombre .local, que no cambia, y la IP como respaldo.
+- La tarjeta del QR sale solo al abrir la app en la misma Mac (localhost) y se puede cerrar; siempre queda en Más. En el iPhone, en su lugar, salen los pasos para "Agregar a pantalla de inicio" mientras no esté instalada.
+- Ícono para la pantalla de inicio: icono-180.png, el logo en blanco sobre índigo, generado con un script de Node sin dependencias. Agregué las metas de app web de iOS.
+- nginx.conf ya no se monta como archivo suelto en el compose: un git pull reemplaza el archivo y Docker seguiría viendo el viejo. Va dentro de la imagen y "--build" la rehace cuando cambia.
+- Limitación: por http en la red local no hay modo sin conexión (service worker). El iPhone necesita la Mac prendida y el mismo Wi-Fi.

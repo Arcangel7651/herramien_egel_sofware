@@ -1,4 +1,4 @@
-// Extras: mensaje de bienvenida (MENSAJE.txt), aviso de las 22:00, hoja de repaso imprimible y Lenguaje y comunicación.
+// Extras: mensaje de bienvenida (MENSAJE.txt), hoja de repaso imprimible y Lenguaje y comunicación.
 const Extras = (() => {
   const S = () => Storage.get();
   let mensaje = null; // texto de MENSAJE.txt si existe
@@ -13,37 +13,12 @@ const Extras = (() => {
         .then(t => { if (t && t.trim()) { mensaje = t.trim().slice(0, 2000); if (!location.hash || location.hash === "#inicio") App.render(); } })
         .catch(() => {});
     } catch (e) { /* sin mensaje */ }
-    revisarNoche();
-    setInterval(revisarNoche, 60000);
   }
 
   function bienvenida(root) {
     root.appendChild(h("section", { class: "card welcome" },
       h("h2", {}, mensaje ? "Un mensaje para ti" : "Bienvenida a EGEL Quest"),
       h("p", { class: "welcome" }, mensaje || MENSAJE_BASE)));
-  }
-
-  // ---------- Aviso de las 22:00: una vez por noche, no bloquea ----------
-  function claveNoche() {
-    const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1);
-    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-  }
-  function revisarNoche() {
-    const hora = new Date().getHours();
-    if (!(hora >= 22 || hora < 5)) return;
-    if (S().avisoNoche === claveNoche() || document.querySelector(".overlay")) return;
-    S().avisoNoche = claveNoche(); Storage.save();
-    const cerrar = () => { ov.remove(); };
-    const ov = h("div", { class: "overlay", role: "dialog", "aria-modal": "true", "aria-labelledby": "noche-t" },
-      h("div", { class: "card stack" },
-        h("h2", { id: "noche-t", class: "row" }, icon("moon"), "Son más de las 22:00: a dormir"),
-        h("p", {}, "Hoy ya practicaste lo que tocaba. Dormir después de estudiar es lo que fija lo aprendido; desvelarse resta más de lo que suma."),
-        h("p", { class: "soft" }, "Mañana: solo Repaso exprés de tarjetas unos 15 minutos en el camino. Nada de temas nuevos. Lleva identificación, pase de ingreso, calculadora científica no programable y algo de comer."),
-        h("button", { class: "btn primary block", type: "button", onclick: cerrar }, "Buenas noches"),
-        h("button", { class: "btn ghost block", type: "button", onclick: cerrar }, "Solo cierro lo que estaba haciendo")));
-    document.body.appendChild(ov);
-    ov.querySelector("button").focus();
-    ov.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
   }
 
   // ---------- Hoja de repaso final: una página por área con los conceptos de sus errores ----------

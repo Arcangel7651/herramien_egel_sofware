@@ -9,7 +9,7 @@ VERSIÓN 0 LISTA (Área 3 completa y revisada: el revisor ciego coincidió en 49
 - [x] 4. Tarjetas tipo Anki (70 + Repaso exprés)
 - [x] 5. Simulacro relámpago y gamificación
 - [x] 6. Generador con Claude
-- [x] 7. Extras (hoja de repaso, Lenguaje y comunicación, bienvenida, aviso 22:00)
+- [x] 7. Extras (hoja de repaso, Lenguaje y comunicación, bienvenida; el aviso de las 22:00 se retiró después)
 - [x] 8. Docker y README
 - [x] 9. Revisión final
 
@@ -29,3 +29,13 @@ VERSIÓN 0 LISTA (Área 3 completa y revisada: el revisor ciego coincidió en 49
 - [x] Exportar en un navegador e importar en otro conserva el progreso; un archivo inválido se rechaza sin romper nada.
 - [ ] Ella ya tiene acceso al repositorio (te toca: agrégala como colaboradora si es privado).
 - [x] Contraste WCAG AA medido en todas las pantallas, en claro y oscuro.
+
+## Cambios posteriores: Mac + iPhone
+
+- [x] Quitar el aviso nocturno.
+- [x] Progreso compartido entre dispositivos a través del contenedor (combina, no sobrescribe).
+- [x] Lanzador de doble clic para la Mac (Docker, actualización, direcciones para el QR).
+- [x] Código QR en la app y pasos para agregarla a la pantalla de inicio del iPhone; ícono de app.
+- [x] README reescrito para Mac + iPhone.
+- [x] Probado: dos navegadores separados (uno con la dirección de red) combinan su progreso, sobreviven a una caída de red, la sesión abierta no se reinicia, con doble clic queda apagado y no hay errores de consola.
+- [ ] Probar en la Mac y el iPhone reales (te toca: el primer doble clic y escanear el QR).

@@ -96,6 +96,7 @@ const App = (() => {
   // ---------- Pantalla: Inicio ----------
   function pantallaInicio(root) {
     if (typeof Extras !== "undefined") Extras.bienvenida(root);
+    if (typeof Sync !== "undefined") Sync.avisoInicio(root);
     const ses = S().sesion;
     if (ses && ses.cola && ses.i < ses.cola.length) {
       root.appendChild(h("section", { class: "card" },
@@ -468,11 +469,13 @@ const App = (() => {
       const ok = await Storage.importar(f);
       invalidarBanco();
       toast(ok ? "Progreso importado." : "Ese archivo no parece un progreso.json de EGEL Quest.");
+      if (ok && typeof Sync !== "undefined") Sync.sincronizar();
       render();
     });
+    if (typeof Sync !== "undefined") Sync.tarjeta(root);
     root.appendChild(h("section", { class: "card stack" },
-      h("h2", {}, "Tu progreso"),
-      h("p", { class: "soft" }, "El progreso vive en este navegador. Para pasarlo a otro dispositivo, exporta aquí e importa allá."),
+      h("h2", {}, "Respaldo de tu progreso"),
+      h("p", { class: "soft" }, "Respaldo en archivo. Sirve para guardar una copia o para pasar el progreso cuando no hay Docker."),
       h("button", { class: "btn block", type: "button", onclick: () => toast(Storage.exportar() ? "Descargando progreso.json" : "No se pudo exportar.") }, icon("download"), "Exportar progreso.json"),
       h("button", { class: "btn block", type: "button", onclick: () => file.click() }, icon("upload"), "Importar progreso.json"),
       file));
@@ -511,13 +514,14 @@ const App = (() => {
 
   function init() {
     Storage.load();
+    if (typeof Sync !== "undefined") Sync.init();
     window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
     render();
     if (typeof Extras !== "undefined") Extras.init();
     if (typeof Generador !== "undefined") Generador.init();
   }
 
-  return { init, render, go, toast, head, bar, banco, porId, invalidarBanco, statsSub, statsArea, dominioGlobal, estado, subarea, areaDe,
+  return { init, render, go, toast, head, bar, badgeErrores, banco, porId, invalidarBanco, statsSub, statsArea, dominioGlobal, estado, subarea, areaDe,
     nombreTipo, iniciarSesion, armarCola, registrarPantalla, pct, hoy, hace };
 })();
 

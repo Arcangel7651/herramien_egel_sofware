@@ -15,7 +15,8 @@ const Storage = (() => {
     tarjetasExtra: {}, // id de ejercicio -> tarjeta creada a partir de su concepto
     mazo: null,        // mazo en curso
     generados: [], reportados: [], generadosHoy: { fecha: "", n: 0 },
-    avisoNoche: "", bienvenidaVista: false
+    bienvenidaVista: false,
+    actualizado: 0     // ms del último guardado; lo usa la sincronización entre dispositivos
   });
   let state = base();
 
@@ -24,12 +25,28 @@ const Storage = (() => {
       const raw = localStorage.getItem(KEY);
       if (raw) state = Object.assign(base(), JSON.parse(raw));
     } catch (e) { state = base(); }
+    delete state.avisoNoche; // campo del aviso nocturno, ya retirado
     return state;
   }
-  function save() {
+  let alGuardar = null; // lo define sync.js para subir los cambios al servidor
+  function escribir() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
     catch (e) { return false; }
   }
+  function save() {
+    state.actualizado = Date.now();
+    const ok = escribir();
+    if (alGuardar) try { alGuardar(); } catch (e) { /* la sincronización nunca rompe un guardado */ }
+    return ok;
+  }
+  // Reemplaza el contenido del estado sin cambiar el objeto (otros módulos guardan referencias a él).
+  function aplicar(nuevo) {
+    for (const k of Object.keys(state)) delete state[k];
+    Object.assign(state, base(), nuevo);
+    escribir();
+  }
+  function onSave(fn) { alGuardar = fn; }
+  const valido = (d) => !!d && typeof d === "object" && d.v === 1 && !!d.resp && typeof d.resp === "object";
   function get() { return state; }
 
   function exportar() {
@@ -47,7 +64,7 @@ const Storage = (() => {
   function importar(file) {
     return file.text().then(txt => {
       const data = JSON.parse(txt);
-      if (!data || typeof data !== "object" || data.v !== 1 || typeof data.resp !== "object") return false;
+      if (!valido(data)) return false;
       state = Object.assign(base(), data);
       save();
       return true;
@@ -55,5 +72,5 @@ const Storage = (() => {
   }
   function reset() { state = base(); save(); }
 
-  return { load, save, get, exportar, importar, reset, KEY };
+  return { load, save, get, aplicar, onSave, valido, base, exportar, importar, reset, KEY };
 })();

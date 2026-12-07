@@ -338,3 +338,10 @@ h2.row { gap: 10px; }
 .bad > .mark-line { color: var(--error-text); }
 .code button > span:nth-child(2) { flex: 1; }
 .area-dot { color: var(--text); background: color-mix(in srgb, var(--area-color) 22%, transparent); box-shadow: inset 0 0 0 1.5px var(--area-color); }
+
+/* Abrir en el iPhone: códigos QR y pasos */
+.qr-row { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+.qr { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 220px; text-align: center; }
+.qr canvas { width: 180px; height: 180px; image-rendering: pixelated; border-radius: 10px; background: #fff; }
+.qr figcaption { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }

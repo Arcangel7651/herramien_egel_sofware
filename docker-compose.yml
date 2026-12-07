@@ -4,6 +4,11 @@ services:
     ports:
       - "8080:80"
     volumes:
+      # La app se sirve directo de esta carpeta: un git pull se ve al recargar.
       - ./:/usr/share/nginx/html:ro
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Progreso compartido entre la Mac y el iPhone. Sobrevive a "docker compose down".
+      - progreso:/var/lib/egel
     restart: unless-stopped
+
+volumes:
+  progreso:

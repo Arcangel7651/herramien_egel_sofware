@@ -1,62 +1,78 @@
 # EGEL Quest
 
-App de práctica para el EGEL Plus ISOFT (Ceneval): 143 ejercicios tipo examen, tarjetas de repaso, simulacro y panel de progreso. Funciona en el navegador, sin cuentas ni internet una vez cargada.
+App de práctica para el EGEL Plus ISOFT (Ceneval): 143 ejercicios tipo examen, tarjetas de repaso, simulacro y panel de progreso. Corre en tu Mac con Docker y la abres también en tu iPhone. **El progreso se comparte solo entre los dos.**
 
-## Requisitos
+## Preparar la Mac (una sola vez)
 
-- [Git](https://git-scm.com/downloads)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto (la ballena debe verse en la barra de tareas)
+1. Instala [Docker Desktop para Mac](https://www.docker.com/products/docker-desktop/). Elige la versión de tu Mac: *Apple Silicon* (M1, M2, M3, M4) o *Intel* (lo ves en  → Acerca de esta Mac).
+2. Abre Docker Desktop y acepta lo que pida. En **Settings → General**, activa **Start Docker Desktop when you sign in to your computer**. Así Docker abre solo cada vez que prendes la Mac.
+3. Descarga la app. Abre la **Terminal** (Cmd + Espacio, escribe "Terminal") y pega:
 
-## Instalar
+   ```bash
+   git clone https://github.com/Arcangel7651/herramien_egel_sofware.git ~/EGEL-Quest
+   ```
 
-```bash
-git clone https://github.com/Arcangel7651/herramien_egel_sofware.git egel-quest
-cd egel-quest
-docker compose up -d
-```
+   Si la Mac pide instalar las "herramientas de línea de comandos", acepta y vuelve a pegar la línea cuando termine.
+4. En Finder abre tu carpeta de inicio y luego **EGEL-Quest**. **La primera vez**, haz clic derecho en **Iniciar EGEL Quest.command** → **Abrir** → **Abrir**. macOS lo pide una sola vez porque es un archivo descargado.
 
-Abre **http://localhost:8080** en el navegador.
+Consejo: arrastra **Iniciar EGEL Quest.command** al Dock (del lado derecho, junto a la papelera) para tenerlo a la mano.
 
-Para detenerla: `docker compose down`. Si reinicias la computadora, vuelve a arrancar sola mientras Docker Desktop esté abierto.
+## Usarla cada día
 
-## Actualizar
+En la Mac: **doble clic en "Iniciar EGEL Quest"**. El archivo hace todo solo:
 
-Dentro de la carpeta:
+- abre Docker si está cerrado,
+- baja la versión más nueva de la app,
+- arranca la app y la abre en el navegador (`http://localhost:8080`).
 
-```bash
-git pull
-```
+Puedes cerrar la ventana de Terminal que aparece. La app sigue funcionando mientras Docker esté abierto.
 
-Luego recarga la página. No hace falta reconstruir nada.
+Como Docker abre solo al prender la Mac, también puedes entrar directo a **http://localhost:8080** sin dar doble clic. El doble clic sirve para actualizar la app y para que aparezca el código QR del iPhone.
 
-## Abrirla desde el celular
+## Abrirla en el iPhone
 
-La computadora con Docker y el celular deben estar en la misma red Wi-Fi.
+1. El iPhone debe estar en **el mismo Wi-Fi** que la Mac.
+2. En la Mac, la pantalla de inicio de la app muestra un **código QR**. Apunta la cámara del iPhone y toca el enlace. Se abre en Safari.
+3. Déjala como app: botón **Compartir** (el cuadro con la flecha hacia arriba) → **Agregar a pantalla de inicio** → **Agregar**. Queda un ícono de EGEL Quest y se abre a pantalla completa.
 
-1. Busca la IP de la computadora:
-   - **Windows:** abre PowerShell, escribe `ipconfig` y copia la "Dirección IPv4" del adaptador Wi-Fi (por ejemplo `192.168.1.70`).
-   - **Mac:** en la Terminal escribe `ipconfig getifaddr en0`.
-2. En el celular abre `http://<esa-IP>:8080`, por ejemplo `http://192.168.1.70:8080`.
+Si el QR de la "Opción 1" no abre, usa el segundo. También puedes escribir la dirección a mano en Safari. Aparece en la app y en la ventana de Terminal, y se ve así: `http://Nombre-de-tu-Mac.local:8080`.
 
-Si no abre en Windows, permite Docker Desktop en el firewall para redes privadas.
+## Tu progreso en los dos
 
-## Pasar tu progreso a otro dispositivo
+- Cada respuesta se guarda en el dispositivo y, segundos después, en la Mac. El otro dispositivo la recibe al abrir la app o al volver a ella.
+- Si practicas en el iPhone sin conexión con la Mac (otro Wi-Fi, Mac apagada), el avance se guarda en el iPhone. Se combina con el de la Mac la próxima vez que estén en el mismo Wi-Fi. No se pierde nada.
+- En **Más → Progreso compartido** ves si está al día y puedes forzar una sincronización.
+- El progreso compartido vive en Docker, en un volumen llamado `progreso`. Sobrevive a reinicios y actualizaciones.
 
-El progreso se guarda en cada navegador. Para moverlo:
+**Importante:** el iPhone necesita la Mac **prendida, con Docker abierto y en el mismo Wi-Fi** para abrir la app. Fuera de casa (por ejemplo, camino al examen) no carga. Para repasar en el camino, imprime antes la **Hoja de repaso final** (Más → Hoja de repaso final) o toma capturas de pantalla.
 
-1. En el dispositivo de origen: **Más → Exportar progreso.json**.
-2. Manda el archivo al otro dispositivo (correo, WhatsApp, USB).
-3. En el otro dispositivo: **Más → Importar progreso.json** y elige el archivo.
+## Si algo no funciona
+
+| Pasa esto | Haz esto |
+|---|---|
+| El doble clic dice que no se puede abrir | Clic derecho → Abrir → Abrir (solo la primera vez). |
+| "Docker no respondió" | Abre Docker Desktop a mano, espera a que la ballena de la barra de menú se quede quieta y vuelve a dar doble clic. |
+| El iPhone no abre la dirección | Revisa que estén en el mismo Wi-Fi (no en datos móviles). Prueba el otro QR. En la Mac, en Ajustes del Sistema → Red → Firewall, permite las conexiones a Docker. |
+| El iPhone dice "Sin conexión con la Mac" | Igual que arriba. Tu avance se guarda en el iPhone y se combina al volver la conexión. |
+| Quieres guardar una copia | Más → **Exportar progreso.json**. Para recuperarla: Más → **Importar progreso.json** (se combina con lo que ya tienes). |
+
+Para detener la app: en la Terminal, dentro de la carpeta, `docker compose down`. Tu progreso no se borra. Solo se borraría con `docker compose down -v`.
 
 ## Sin Docker
 
-Abre `index.html` con doble clic. Todo funciona igual, salvo dos cosas:
+Abre `index.html` con doble clic. Todo funciona, salvo:
 
-- El mensaje de bienvenida de `MENSAJE.txt` solo se muestra cuando la app se sirve con Docker. Con doble clic aparece un texto de bienvenida genérico.
-- El generador de ejercicios con Claude solo aparece cuando la app se abre como artefacto de claude.ai.
+- el progreso vive solo en ese navegador (usa Exportar/Importar para moverlo),
+- no aparece el mensaje de `MENSAJE.txt` ni el código QR,
+- el generador de ejercicios con Claude solo aparece cuando la app se abre como artefacto de claude.ai.
 
 ## Para quien mantiene la app
 
-- `MENSAJE.txt`: el mensaje de la pantalla de inicio. Edítalo y haz `git pull` en la otra computadora.
+- `MENSAJE.txt`: el mensaje de la pantalla de inicio. Edítalo, haz push y ella lo verá en el siguiente doble clic.
 - `data/area1.js` a `data/area4.js`, `data/mazos.js` y `data/lenguaje.js`: preguntas y tarjetas.
-- `node scripts/validar.js` revisa el formato del banco: 3 opciones con una sola correcta, reparto de la letra correcta, ids únicos y número de ejercicios por subárea.
+- `node scripts/validar.js` revisa el banco: 3 opciones con una sola correcta, reparto de la letra correcta, ids únicos y número de ejercicios por subárea.
+- La sincronización está en `sync.js`. nginx guarda `sync/progreso.json` con PUT (WebDAV) en el volumen `progreso`. Cada dispositivo descarga la copia, la combina con la suya y sube el resultado:
+  - por ejercicio gana la copia con más intentos;
+  - los contadores toman el mayor;
+  - logros y tarjetas se unen.
+- `Iniciar EGEL Quest.command` escribe `conexion.json` (fuera de git) con el nombre `.local` y la IP de la Mac para los QR. Debe conservar finales de línea LF (ver `.gitattributes`) y permiso de ejecución.
