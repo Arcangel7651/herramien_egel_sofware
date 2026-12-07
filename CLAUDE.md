@@ -15,8 +15,9 @@ La especificación completa está en ESPECIFICACION.md: consúltala cuando neces
 - Panel de progreso por área y subárea; práctica a la medida; practicar por tipo;
   tipos favoritos; Siguiente misión; Mis errores; simulacro; tarjetas tipo Anki;
   generador con Claude (solo si window.claude existe).
-- El generador es una pestaña "Generador" (✨) de la barra inferior y no tiene otra entrada.
-  Sin window.claude la pestaña se oculta y la barra se reacomoda. "Generar y practicar" genera,
+- El generador es la pestaña "Generador" (✨) de la barra inferior, entre "A la medida" y
+  "Mis errores", y no tiene otra entrada. Siempre se ve; sin window.claude explica que se genera
+  en claude.ai y deja practicar lo ya generado. "Generar y practicar" genera,
   valida, guarda con generado:true y arranca la sesión. Si Práctica a la medida queda en 0,
   sale "Generar con Claude", que abre la pestaña con esos filtros.
 - Tipos: opcion, ordenar, relacionar, error, y tarjetas. "Recuerda primero" oculta

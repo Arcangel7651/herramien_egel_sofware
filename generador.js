@@ -1,6 +1,6 @@
 // Generador de ejercicios con Claude: pestaña "Generador" de la barra inferior.
-// Solo existe si window.claude ofrece "sample" (artefacto de claude.ai). Fuera de claude.ai
-// (Docker o doble clic) la pestaña queda oculta y la barra se reacomoda sola.
+// Genera solo si window.claude ofrece "sample" (artefacto de claude.ai). Fuera de claude.ai
+// (Docker o doble clic) la pestaña sigue visible: explica dónde se genera y deja practicar lo generado.
 // Todo texto de Claude entra con textContent (helper h), nunca con innerHTML.
 const Generador = (() => {
   const S = () => Storage.get();
@@ -8,14 +8,13 @@ const Generador = (() => {
   let ocupado = false;
   const paso = { tipo: null, area: null, sub: null, tema: "", cantidad: null, instr: "" };
   let mensaje = null;
+  let revisado = false; // ya se sabe si hay Claude
 
   async function init() {
     try { sample = (await (window.claude && window.claude.use ? window.claude.use("sample") : null)) || null; }
     catch (e) { sample = null; }
-    const tab = document.querySelector('.bottomnav [data-tab="generador"]');
-    if (tab) tab.hidden = !sample;
-    if (sample && /^#(medida|generador)/.test(location.hash || "")) App.render();
-    if (!sample && location.hash.startsWith("#generador")) App.go("inicio");
+    revisado = true;
+    if (/^#(medida|generador)/.test(location.hash || "")) App.render();
   }
   const visible = () => !!sample;
 
@@ -165,7 +164,7 @@ const Generador = (() => {
       extra || null);
   }
   function pantalla(root) {
-    if (!sample) { App.go("inicio"); return; }
+    if (!sample) return pantallaSinClaude(root);
     root.appendChild(App.head("Generador con Claude", null));
     root.appendChild(h("p", { class: "soft" }, "Elige con botones y Claude crea ejercicios nuevos; al terminar empiezas a practicarlos. Lo generado no pasó por revisión: usa Verificar o Reportar si algo no te convence."));
     root.appendChild(h("p", { class: "small num" }, h("strong", {}, "Generados hoy: " + hoyN())));
@@ -195,6 +194,20 @@ const Generador = (() => {
     }
     if (mensaje) root.appendChild(h("p", { class: mensaje.ok ? "feedback ok" : "notice", role: "status" }, mensaje.ok ? h("span", { class: "verdict" }, icon("check"), mensaje.txt) : [icon("info"), mensaje.txt]));
   }
+  // Docker o doble clic: la pestaña sigue ahí; explica dónde se genera y deja practicar lo ya generado.
+  function pantallaSinClaude(root) {
+    root.appendChild(App.head("Generador con Claude", null));
+    if (!revisado) { root.appendChild(h("p", { class: "soft", role: "status" }, "Buscando a Claude…")); return; }
+    root.appendChild(h("section", { class: "card stack" },
+      h("p", { class: "notice" }, icon("info"), "Para generar ejercicios nuevos abre la app como artefacto en claude.ai. Aquí, en Docker o con doble clic, Claude no está disponible."),
+      h("p", { class: "soft" }, "Lo que ya generaste se guarda en tu banco y se practica igual en esta pestaña, en Práctica a la medida y en las misiones.")));
+    const rep = new Set(S().reportados || []);
+    const ej = (S().generados || []).filter(g => !rep.has(g.id));
+    root.appendChild(ej.length
+      ? h("button", { class: "btn primary block", type: "button", onclick: () => App.iniciarSesion({ tipo: "practica", titulo: "Ejercicios generados", cola: barajar(ej).map(g => ({ id: g.id })) }) },
+        icon("play"), "Practicar lo generado (" + ej.length + ")")
+      : h("p", { class: "soft small" }, "Todavía no tienes ejercicios generados."));
+  }
   function listo() { return !!(paso.tipo && paso.area && paso.sub && paso.cantidad && (paso.sub !== "otra" || paso.tema.trim())); }
 
   // ---------- Reportar y Verificar (en cada ejercicio generado) ----------
@@ -202,6 +215,7 @@ const Generador = (() => {
     S().reportados.push(ej.id);
     S().generados = S().generados.filter(g => g.id !== ej.id);
     delete S().errores[ej.id];
+    delete S().tarjetasExtra["e-" + ej.id];
     Storage.save(); App.invalidarBanco();
     App.toast("Reportado: lo quité de tu banco.");
   }

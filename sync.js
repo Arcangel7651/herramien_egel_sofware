@@ -70,6 +70,16 @@ const Sync = (() => {
     // Lo que se está haciendo en esta pantalla no se toca: la sesión o el mazo abiertos aquí se quedan.
     if (location.hash.startsWith("#sesion") && L.sesion) out.sesion = L.sesion;
     if (location.hash.startsWith("#tarjetas") && L.mazo) out.mazo = L.mazo;
+
+    // Lo reportado se descarta en todos los dispositivos: sin esto la unión lo regresaría.
+    const rep = new Set(out.reportados);
+    if (rep.size) {
+      out.generados = out.generados.filter(e => !rep.has(e.id));
+      for (const id of rep) {
+        delete out.resp[id]; delete out.errores[id];
+        delete out.tarjetasExtra["e-" + id]; delete out.tarjetas["e-" + id];
+      }
+    }
     out.actualizado = Math.max(L.actualizado || 0, R.actualizado || 0);
     return out;
   }
