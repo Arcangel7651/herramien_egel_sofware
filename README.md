@@ -32,7 +32,7 @@ Como Docker abre solo al prender la Mac, también puedes entrar directo a **http
 ## Abrirla en el iPhone
 
 1. El iPhone debe estar en **el mismo Wi-Fi** que la Mac.
-2. En la Mac, la pantalla de inicio de la app muestra un **código QR**. Apunta la cámara del iPhone y toca el enlace. Se abre en Safari.
+2. En la Mac, abre **Más**: el **código QR** siempre está hasta arriba (también sale en la pantalla de inicio). Apunta la cámara del iPhone y toca el enlace. Se abre en Safari.
 3. Déjala como app: botón **Compartir** (el cuadro con la flecha hacia arriba) → **Agregar a pantalla de inicio** → **Agregar**. Queda un ícono de EGEL Quest y se abre a pantalla completa.
 
 Si el QR de la "Opción 1" no abre, usa el segundo. También puedes escribir la dirección a mano en Safari. Aparece en la app y en la ventana de Terminal, y se ve así: `http://Nombre-de-tu-Mac.local:8080`.

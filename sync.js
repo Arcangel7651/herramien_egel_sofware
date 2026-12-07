@@ -162,8 +162,22 @@ const Sync = (() => {
     if (estado !== "apagado" && estado !== "noDisponible")
       sec.appendChild(h("button", { class: "btn block", type: "button", onclick: () => sincronizar(true) }, icon("sync"), "Sincronizar ahora"));
     root.appendChild(sec);
-    if (esLocal()) root.appendChild(tarjetaTelefono(false));
-    else if (esIOS() && !instalada()) root.appendChild(tarjetaInstalar(false));
+    if (esIOS() && !instalada()) root.appendChild(tarjetaInstalar(false));
+  }
+
+  // Tarjeta del QR para la pantalla Más: sale siempre, en cualquier dispositivo.
+  function tarjetaQR(root) {
+    if (!conexion && location.protocol.startsWith("http")) cargarConexion();
+    root.appendChild(tarjetaTelefono(false));
+  }
+
+  // Direcciones para el QR: las de la Mac (conexion.json) y, si se entró por la red, la dirección actual.
+  function direcciones() {
+    const valida = (u) => typeof u === "string" && /^https?:\/\/[\w.\-:\[\]]+\/?$/.test(u);
+    const lista = conexion ? [conexion.nombre, conexion.ip].filter(valida) : [];
+    if (location.protocol.startsWith("http") && !esLocal()) lista.push(location.origin);
+    const vistos = new Set();
+    return lista.map(u => u.replace(/\/$/, "")).filter(u => !vistos.has(u) && vistos.add(u));
   }
 
   // Tarjeta de inicio: en la Mac, el QR para el iPhone; en el iPhone, cómo dejarla como app. Se puede cerrar.
@@ -178,19 +192,21 @@ const Sync = (() => {
   }
 
   function tarjetaTelefono(cerrable) {
-    const sec = h("section", { class: "card stack" }, h("h2", { class: "row" }, icon("phone"), "Ábrela en tu iPhone"));
-    if (!conexion) {
-      sec.appendChild(h("p", { class: "soft" }, "Arranca la app con el archivo \"Iniciar EGEL Quest\" de la carpeta del proyecto para ver aquí el código QR de tu iPhone."));
+    const sec = h("section", { class: "card stack" }, h("h2", { class: "row" }, icon("phone"), esIOS() ? "Código QR de la app" : "Ábrela en tu iPhone"));
+    const dirs = direcciones();
+    if (!dirs.length) {
+      sec.appendChild(h("p", { class: "soft" }, "Da doble clic a \"Iniciar EGEL Quest\" en la carpeta de la app y el código QR aparece aquí."));
       return sec;
     }
-    sec.appendChild(h("p", {}, "Con el iPhone en el mismo Wi-Fi que esta Mac, apunta la cámara al código y toca el enlace. Tu progreso se comparte solo entre los dos."));
-    const dirs = [conexion.nombre, conexion.ip].filter(u => typeof u === "string" && /^http:\/\/[\w.\-:\[\]]+\/?$/.test(u));
+    sec.appendChild(h("p", {}, esIOS()
+      ? "Escanéalo con otro dispositivo en el mismo Wi-Fi para abrir la app. El progreso se comparte."
+      : "Con el iPhone en el mismo Wi-Fi que esta Mac, apunta la cámara al código y toca el enlace. Tu progreso se comparte solo entre los dos."));
     const fila = h("div", { class: "qr-row" });
     dirs.forEach((u, i) => fila.appendChild(h("figure", { class: "qr" },
       qr(u),
       h("figcaption", { class: "small" }, h("strong", {}, i === 0 && dirs.length > 1 ? "Opción 1" : dirs.length > 1 ? "Si la opción 1 no abre" : "Dirección"), h("span", { class: "num" }, u)))));
     sec.appendChild(fila);
-    sec.appendChild(h("p", { class: "soft small" }, "Ya en Safari: botón Compartir → \"Agregar a pantalla de inicio\". Queda como una app con el ícono de EGEL Quest."));
+    if (!esIOS()) sec.appendChild(h("p", { class: "soft small" }, "Ya en Safari: botón Compartir → \"Agregar a pantalla de inicio\". Queda como una app con el ícono de EGEL Quest."));
     if (cerrable) sec.appendChild(cerrar("qrCerrado"));
     return sec;
   }
@@ -220,8 +236,10 @@ const Sync = (() => {
     return cv;
   }
 
+  let buscandoConexion = false;
   function cargarConexion() {
-    if (!esLocal()) return;
+    if (buscandoConexion) return;
+    buscandoConexion = true;
     fetch("conexion.json?t=" + Date.now(), { cache: "no-store" })
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -230,7 +248,7 @@ const Sync = (() => {
           const p = (location.hash.slice(1) || "inicio").split("?")[0];
           if (p === "inicio" || p === "mas") App.render();
         }
-      }).catch(() => {});
+      }).catch(() => {}).finally(() => { buscandoConexion = false; });
   }
 
   function init() {
@@ -245,5 +263,5 @@ const Sync = (() => {
     window.addEventListener("online", () => sincronizar());
   }
 
-  return { init, sincronizar, fusionar, tarjeta, avisoInicio, estado: () => estado };
+  return { init, sincronizar, fusionar, tarjeta, tarjetaQR, avisoInicio, estado: () => estado };
 })();

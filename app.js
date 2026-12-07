@@ -398,11 +398,15 @@ const App = (() => {
     };
     const info = h("p", { class: "soft num", "aria-live": "polite" });
     const btn = h("button", { class: "btn primary block", type: "submit" }, icon("play"), "Empezar");
+    // Solo si el generador existe (window.claude): abre la pestaña Generador con estos filtros.
+    const conGen = extraScreens.generador && extraScreens.generador.visible();
+    const btnGen = conGen ? h("button", { class: "btn block", type: "button", hidden: true, style: "margin-top:8px",
+      onclick: () => Generador.preseleccionar({ tipos: [...sel.tipos], subareas: [...sel.subareas] }) }, icon("sparkle"), "Generar con Claude") : null;
     append(form, [fsA, fsT,
       seg("cantidad", "Cantidad", [["5", "5"], ["10", "10"], ["20", "20"], ["todas", "Todas"]], "cantidad"),
       seg("orden", "Orden", [["subarea", "Por subárea"], ["mezclado", "Mezclado"]], "orden"),
       seg("filtro", "Filtro", [["todas", "Todas"], ["novistas", "No vistas"], ["errores", "Solo errores"]], "filtro"),
-      h("div", { class: "card" }, info, btn)]);
+      h("div", { class: "card" }, info, btn, btnGen)]);
     root.appendChild(form);
     // Atajo arriba: empezar sin bajar
     root.insertBefore(h("button", { class: "btn primary block", type: "button", onclick: empezar }, icon("play"), "Empezar con esta combinación"), form);
@@ -414,6 +418,7 @@ const App = (() => {
       const n = armarCola(combinacion()).length;
       info.textContent = n ? n + " ejercicios con esta combinación." : "No hay ejercicios con esta combinación. Prueba otro filtro o agrega subáreas.";
       btn.disabled = !n;
+      if (btnGen) btnGen.hidden = !!n;
     }
     function combinacion() { return { subareas: [...sel.subareas], tipos: [...sel.tipos], cantidad: sel.cantidad, orden: sel.orden, filtro: sel.filtro }; }
     function empezar() {
@@ -454,10 +459,10 @@ const App = (() => {
   // ---------- Pantalla: Más ----------
   function pantallaMas(root) {
     root.appendChild(head("Más", null));
+    if (typeof Sync !== "undefined") Sync.tarjetaQR(root);
     const enlaces = h("section", { class: "card stack" }, h("h2", {}, "Herramientas"));
     const add = (href, ic, txt, desc) => enlaces.appendChild(h("a", { class: "btn block", href, style: "justify-content:flex-start;text-align:left" }, icon(ic), h("span", { class: "stack", style: "gap:0" }, txt, desc ? h("span", { class: "soft small", style: "font-weight:400" }, desc) : null)));
     if (extraScreens.simulacro) add("#simulacro", "timer", "Simulacro relámpago", "30 preguntas con cronómetro, en la proporción real");
-    if (extraScreens.generador && extraScreens.generador.visible()) add("#generador", "sparkle", "Generador con Claude", "Pide ejercicios nuevos con botones");
     if (extraScreens.repaso) add("#repaso", "printer", "Hoja de repaso final", "Conceptos de tus errores, imprimible");
     if (extraScreens.lenguaje) add("#lenguaje", "book", "Lenguaje y comunicación", "Estrategias y preguntas de redacción");
     add("#resultados", "check", "Resultados de la última sesión");
@@ -501,7 +506,7 @@ const App = (() => {
     try { (fn || pantallaInicio)(root, params); }
     catch (e) { console.warn(e); root.appendChild(h("div", { class: "card" }, h("p", {}, "Algo falló al mostrar esta pantalla."), h("a", { class: "btn", href: "#inicio" }, "Volver al inicio"))); }
     // Navegación inferior
-    const tab = { inicio: "inicio", medida: "medida", errores: "errores", tarjetas: "tarjetas", mas: "mas" }[name] || (["simulacro", "generador", "repaso", "lenguaje", "resultados"].includes(name) ? "mas" : "");
+    const tab = { inicio: "inicio", medida: "medida", errores: "errores", tarjetas: "tarjetas", generador: "generador", mas: "mas" }[name] || (["simulacro", "repaso", "lenguaje", "resultados"].includes(name) ? "mas" : "");
     document.querySelectorAll(".bottomnav a").forEach(a => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
     badgeErrores();
     if (typeof Game !== "undefined") Game.chip();
