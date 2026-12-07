@@ -444,40 +444,79 @@ const App = (() => {
     };
     const info = h("p", { class: "soft num", "aria-live": "polite" });
     const btn = h("button", { class: "btn primary block", type: "submit" }, icon("play"), "Empezar");
-    // Solo si el generador existe (window.claude): abre la pestaña Generador con estos filtros.
+    // Solo si el generador existe (window.claude): abre la pestaña Generador con estos filtros
+    // y, si faltan ejercicios, con la cantidad que falta (máximo lo que el Generador hace por vez).
+    const MAX_GEN = 30;
     const conGen = extraScreens.generador && extraScreens.generador.visible();
+    const txtGen = h("span", {}, "Generar con Claude");
     const btnGen = conGen ? h("button", { class: "btn block", type: "button", hidden: true, style: "margin-top:8px",
-      onclick: () => Generador.preseleccionar({ tipos: [...sel.tipos], subareas: [...sel.subareas], temas: [...sel.temas] }) }, icon("sparkle"), "Generar con Claude") : null;
-    // Temas de data/guia.js: se pueden elegir cuando hay de 1 a 3 subáreas marcadas.
-    const MAX_SUBS_TEMAS = 3;
-    const listaTem = h("div", { class: "stack", style: "gap:6px" });
+      onclick: () => {
+        const { faltan, pedidos } = disponibles();
+        // Con temas elegidos, el Generador recibe solo sus subáreas, para que todo vaya a esos temas.
+        const subs = sel.temas.size ? [...new Set([...sel.temas].map(id => id.split(".").slice(0, 2).join(".")))] : [...sel.subareas];
+        Generador.preseleccionar({ tipos: [...sel.tipos], subareas: subs, temas: [...sel.temas], cantidad: Math.min(faltan || pedidos || 10, MAX_GEN) });
+      } }, icon("sparkle"), txtGen) : null;
+
+    // Temas de data/guia.js, agrupados por subárea marcada (plegables).
+    // Si hay temas marcados, solo entran esos; sin marcar ninguno, entran todos los de las subáreas marcadas.
+    const listaTem = h("div", { class: "stack", style: "gap:8px" });
     const fsTem = h("fieldset", { class: "card" }, h("legend", {}, "Temas de la guía (opcional)"), listaTem);
+    const temAbiertos = new Set(params.sub ? [params.sub] : []);
+    const resumenes = {};
     let clavePintada = null;
+    const textoResumen = (s) => {
+      const n = GUIA.temas(s.id).filter(t => sel.temas.has(t.id)).length;
+      return s.id + " " + s.nombre + " · " + (n ? n + (n === 1 ? " tema elegido" : " temas elegidos") : sel.temas.size ? "ninguno elegido" : "todos sus temas");
+    };
     function pintarTemas() {
       const subs = [...sel.subareas].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       const validos = new Set(subs.flatMap(id => GUIA.temas(id).map(t => t.id)));
-      [...sel.temas].forEach(id => { if (!validos.has(id) || subs.length > MAX_SUBS_TEMAS) sel.temas.delete(id); });
+      [...sel.temas].forEach(id => { if (!validos.has(id)) sel.temas.delete(id); });
+      for (const id of subs) if (resumenes[id]) resumenes[id].textContent = textoResumen(subarea(id));
       const clave = subs.join(",");
       if (clave === clavePintada) return;
       clavePintada = clave;
       listaTem.textContent = "";
-      if (!subs.length || subs.length > MAX_SUBS_TEMAS) {
-        listaTem.appendChild(h("p", { class: "soft small" }, "Marca de 1 a " + MAX_SUBS_TEMAS + " subáreas para elegir temas concretos. Sin elegir, entran todos sus temas y la sesión se reparte entre ellos."));
-        return;
-      }
-      listaTem.appendChild(h("p", { class: "soft small" }, "Sin marcar ninguno, entran todos los temas y la sesión se reparte entre ellos."));
+      for (const k in resumenes) delete resumenes[k];
+      if (!subs.length) { listaTem.appendChild(h("p", { class: "soft small" }, "Marca al menos una subárea para ver sus temas.")); return; }
+      listaTem.appendChild(h("p", { class: "soft small" }, "Abre una subárea y marca los temas que quieras: si marcas alguno, solo entran los temas marcados. Sin marcar ninguno, entran todos los temas de las subáreas marcadas y la sesión se reparte entre ellos."));
       const hechos = temasPracticados();
-      for (const id of subs) for (const t of GUIA.temas(id)) {
-        const n = banco().filter(e => e.fuente === t.id).length;
-        const c = h("input", { type: "checkbox", value: t.id });
-        c.checked = sel.temas.has(t.id);
-        c.addEventListener("change", () => { c.checked ? sel.temas.add(t.id) : sel.temas.delete(t.id); sync(); });
-        listaTem.appendChild(h("label", { class: "check" }, c, h("span", {}, t.id + " " + t.tema,
-          h("span", { class: "soft small" }, " · " + n + (n === 1 ? " ejercicio" : " ejercicios") + (hechos.has(t.id) ? " · practicado" : " · sin practicar")))));
+      for (const id of subs) {
+        const s = subarea(id);
+        const resumen = h("summary", {}, textoResumen(s));
+        resumenes[id] = resumen;
+        const det = h("details", { class: "temas-sub", open: temAbiertos.has(id) ? "" : null }, resumen);
+        det.addEventListener("toggle", () => { det.open ? temAbiertos.add(id) : temAbiertos.delete(id); });
+        for (const t of GUIA.temas(id)) {
+          const ej = banco().filter(e => e.fuente === t.id);
+          const porTipo = TIPOS.filter(x => !["tarjetas", "recuerda"].includes(x.id))
+            .map(x => [x.nombre, ej.filter(e => e.tipo === x.id).length]).filter(([, n]) => n).map(([nom, n]) => n + " " + nom.toLowerCase()).join(", ");
+          const c = h("input", { type: "checkbox", value: t.id });
+          c.checked = sel.temas.has(t.id);
+          c.addEventListener("change", () => { c.checked ? sel.temas.add(t.id) : sel.temas.delete(t.id); sync(); });
+          det.appendChild(h("label", { class: "check" }, c, h("span", {}, t.id + " " + t.tema,
+            h("span", { class: "soft small" }, " · " + (porTipo || "sin ejercicios") + (hechos.has(t.id) ? " · practicado" : " · sin practicar")))));
+        }
+        listaTem.appendChild(det);
       }
+      listaTem.appendChild(h("button", { class: "btn ghost", type: "button", onclick: () => { sel.temas.clear(); clavePintada = null; sync(); } }, "Quitar los temas elegidos"));
     }
+
+    // Cantidad: atajos o cualquier número de 1 a 50.
+    const MAX_CANT = 50;
+    const fsCant = seg("cantidad", "Cantidad", [["5", "5"], ["10", "10"], ["20", "20"], ["todas", "Todas"]], "cantidad");
+    const radiosCant = [...fsCant.querySelectorAll("input[type=radio]")];
+    const otraCant = h("input", { type: "number", min: "1", max: String(MAX_CANT), step: "1", inputmode: "numeric",
+      placeholder: "Otra cantidad (1 a " + MAX_CANT + ")", "aria-label": "Otra cantidad, de 1 a " + MAX_CANT, style: "margin-top:8px",
+      value: radiosCant.some(r => r.value === String(sel.cantidad)) ? "" : String(sel.cantidad) });
+    otraCant.addEventListener("input", () => {
+      const v = Number(otraCant.value);
+      if (Number.isInteger(v) && v >= 1 && v <= MAX_CANT) { sel.cantidad = String(v); radiosCant.forEach(r => { r.checked = false; }); sync(); }
+    });
+    radiosCant.forEach(r => r.addEventListener("change", () => { otraCant.value = ""; }));
+    fsCant.appendChild(otraCant);
     append(form, [fsA, fsTem, fsT,
-      seg("cantidad", "Cantidad", [["5", "5"], ["10", "10"], ["20", "20"], ["todas", "Todas"]], "cantidad"),
+      fsCant,
       seg("orden", "Orden", [["subarea", "Por subárea"], ["mezclado", "Mezclado"]], "orden"),
       seg("filtro", "Filtro", [["todas", "Todas"], ["novistas", "No vistas"], ["errores", "Solo errores"], ["temasnuevos", "Temas sin practicar"]], "filtro"),
       h("div", { class: "card" }, info, btn, btnGen)]);
@@ -490,16 +529,29 @@ const App = (() => {
       for (const id in checksSub) checksSub[id].checked = sel.subareas.has(id);
       for (const id in checksTipo) checksTipo[id].checked = sel.tipos.has(id);
       pintarTemas();
-      const n = armarCola(combinacion()).length;
-      info.textContent = n ? n + " ejercicios con esta combinación." : "No hay ejercicios con esta combinación. Prueba otro filtro o agrega subáreas.";
-      btn.disabled = !n;
-      if (btnGen) btnGen.hidden = !!n;
+      const { hay, pedidos, faltan } = disponibles();
+      if (!hay) info.textContent = "No hay ejercicios con esta combinación." + (conGen ? " Puedes generarlos con Claude." : " Prueba otro filtro o tipo, o genera ejercicios en claude.ai (pestaña Generador).");
+      else if (faltan) info.textContent = "Hay " + hay + " de los " + pedidos + " que pediste con esta combinación." + (conGen ? " Puedes generar los que faltan con Claude." : " Para tener más, genéralos en claude.ai (pestaña Generador).");
+      else info.textContent = Math.min(hay, pedidos || hay) + " ejercicios con esta combinación.";
+      btn.disabled = !hay;
+      if (btnGen) {
+        btnGen.hidden = !!hay && !faltan;
+        txtGen.textContent = faltan ? "Generar los " + Math.min(faltan, MAX_GEN) + " que faltan con Claude" : "Generar con Claude";
+      }
+    }
+    // Cuántos hay con esta combinación sin tope, cuántos se pidieron y cuántos faltan.
+    function disponibles() {
+      const hay = armarCola(Object.assign(combinacion(), { cantidad: "todas" })).length;
+      const pedidos = sel.cantidad === "todas" ? null : Number(sel.cantidad);
+      return { hay, pedidos, faltan: pedidos && hay < pedidos ? pedidos - hay : 0 };
     }
     function combinacion() { return { subareas: [...sel.subareas], tipos: [...sel.tipos], temas: [...sel.temas], cantidad: sel.cantidad, orden: sel.orden, filtro: sel.filtro }; }
     function empezar() {
       const comb = combinacion();
       S().ultimaCombinacion = comb; save();
-      iniciarSesion({ tipo: "practica", titulo: "Práctica a la medida", cola: armarCola(comb) });
+      const { hay, pedidos, faltan } = disponibles();
+      iniciarSesion({ tipo: "practica", titulo: "Práctica a la medida", cola: armarCola(comb),
+        aviso: faltan ? "Solo hay " + hay + " de los " + pedidos + " ejercicios que pediste con esta combinación." : null });
     }
     sync();
   }

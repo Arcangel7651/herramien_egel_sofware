@@ -202,6 +202,10 @@ legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   cursor: pointer; font-weight: 600; text-align: center; padding: 4px 6px; font-size: .9rem; transition: background-color var(--t) var(--ease); }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg.dos { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.temas-sub { border: 1px solid var(--line-strong); border-radius: 12px; padding: 0 8px; }
+.temas-sub summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.temas-sub[open] { padding-bottom: 8px; }
+.temas-sub .check { margin-top: 6px; }
 .seg label { text-align: center; }
 .seg label:has(input:checked) { background: var(--accent); color: var(--accent-text); border-color: transparent; }
 .seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }

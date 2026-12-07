@@ -31,7 +31,7 @@ const Generador = (() => {
   const visible = () => !!sample;
 
   // Desde Práctica a la medida sin ejercicios: abre la pestaña con esos filtros ya elegidos.
-  function preseleccionar({ tipos = [], subareas = [], temas = [] }) {
+  function preseleccionar({ tipos = [], subareas = [], temas = [], cantidad = null }) {
     const favs = S().favoritos;
     const validos = tipos.filter(t => TIPOS.some(x => x.id === t));
     paso.tipo = validos.find(t => favs.includes(t)) || validos[0] || null;
@@ -39,6 +39,7 @@ const Generador = (() => {
     paso.areas = [...new Set(paso.subs.map(id => areaDe(id).id))];
     paso.temas = temas.filter(id => GUIA.tema(id) && paso.subs.includes(subDeTema(id)));
     paso.otra = false;
+    if (Number.isInteger(cantidad) && cantidad >= 1 && cantidad <= MAX) paso.cantidad = cantidad;
     mensaje = null;
     App.go("generador");
   }
