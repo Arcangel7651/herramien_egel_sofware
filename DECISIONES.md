@@ -14,3 +14,6 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - Ordenar: flechas subir/bajar (cómodo en celular y con teclado) y arrastre nativo en computadora.
 - Relacionar: a cada descripción se le asigna la letra del concepto con botones A-D (sin arrastrar).
 - scripts/validar.js trata el conteo por subárea y el reparto de letras como aviso mientras un área tiene menos de 10/15 ejercicios, y como error cuando ya está completa.
+## Fase 2
+- Revisión independiente: el subagente recibe una versión "ciega" del banco (sin clave, sin explicaciones, con pasos y columnas revueltos), responde y solo después compara con la clave.
+- Área 3: 34 opción (25 directo, 5 completamiento, 4 ordenamiento), 5 ordenar, 5 relacionar, 5 error. Revisor: 49/49 coincidencias; se ajustaron la descripción de FaaS (3.5-009) y dos distractores de 3.2-005.

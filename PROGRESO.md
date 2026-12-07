@@ -1,7 +1,10 @@
 # Progreso EGEL Quest
 
 - [x] 1. Base y diseño
-- [ ] 2. Área 3 Desarrollo (49 ejercicios + revisión)
+- [x] 2. Área 3 Desarrollo (49 ejercicios + revisión)
+
+VERSIÓN 0 LISTA (Área 3 completa y revisada: el revisor ciego coincidió en 49 de 49)
+
 - [ ] 3. Áreas 2, 1 y 4 (33, 31, 30 + revisión)
 - [ ] 4. Tarjetas tipo Anki (70 + Repaso exprés)
 - [ ] 5. Simulacro relámpago y gamificación
