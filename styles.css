@@ -346,7 +346,3 @@ h2.row { gap: 10px; }
 .qr figcaption { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
 .steps a { overflow-wrap: anywhere; }
-.cmd { display: flex; gap: 8px; align-items: center; }
-.cmd code { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; background: var(--code-bg); border: 1px solid var(--line-strong);
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .85rem; overflow-wrap: anywhere; user-select: all; font-variant-ligatures: none; }
-.cmd .btn { flex: none; }
