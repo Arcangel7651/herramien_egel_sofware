@@ -160,6 +160,14 @@ const opc = todos.filter(e => e.tipo === "opcion");
 const conCaso = opc.filter(e => esTexto(e.caso)).length;
 if (opc.length) console.log(`Opción múltiple con caso: ${conCaso}/${opc.length} (${(conCaso / opc.length * 100).toFixed(0)}%)`);
 if (opc.length >= 15 && conCaso / opc.length < 0.7) err("Menos de 70% de las preguntas de opción múltiple son casos");
+// Pista involuntaria: si la correcta suele ser la opción más larga, se adivina sin saber. Al azar sería ~33%.
+const propias = opc.filter(e => !e.oficial);
+const masLarga = propias.filter(e => { const L = e.opciones.map(o => String(o).length); return L[e.correcta] > Math.max(...L.filter((_, i) => i !== e.correcta)); }).length;
+if (propias.length) console.log(`Correcta estrictamente más larga: ${masLarga}/${propias.length} (${(masLarga / propias.length * 100).toFixed(0)}%)`);
+if (propias.length >= 15 && masLarga / propias.length > 0.4) aviso("La correcta es la opción más larga en más de 40% de los casos: se puede adivinar por la longitud");
+// Mínimo por tema para estudiar: 3 ejercicios (aviso, no error).
+const flojos = nTemas.filter(t => todos.filter(e => e.fuente === t.id).length < 3).map(t => t.id);
+if (flojos.length) aviso(`Temas con menos de 3 ejercicios: ${flojos.join(", ")}`);
 
 // ---- Tarjetas ----
 const m = cargar("data/mazos.js", ["TARJETAS"]);

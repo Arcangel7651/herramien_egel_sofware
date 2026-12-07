@@ -48,3 +48,11 @@ VERSIÓN 0 LISTA (Área 3 completa y revisada: el revisor ciego coincidió en 49
 - [x] F4. Completar el banco, ejemplos oficiales, tarjetas y revisión ciega.
 - [x] F5. Conectar el generador a la guía (prompt mínimo y "fuente" obligatoria).
 - [x] F6. Temas en el panel, validar.js, .dockerignore, pruebas, commit y push.
+
+## Temas de la guía en toda la app
+
+- [x] 117 ejercicios nuevos: todos los temas con al menos 3.
+- [x] A la medida con temas y filtro "Temas sin practicar"; sesiones repartidas por tema.
+- [x] Generador por tema concreto; simulacro por subárea y tema.
+- [x] validar.js: aviso de opción más larga y de temas con menos de 3.
+- [x] docs/AUTODIAGNOSTICO.md.

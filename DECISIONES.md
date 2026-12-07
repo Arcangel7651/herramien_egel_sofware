@@ -105,3 +105,15 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - Con docker compose la carpeta se monta como volumen, así que en la computadora local nginx sigue sirviendo docs/*.pdf si existe. .dockerignore solo lo saca de la imagen. No pasa nada: el archivo nunca sale de esa computadora.
 - Quité de temario.js la lista vieja de temas en una línea: nada la leía y contradecía a guia.js (por ejemplo, seguía diciendo DevOps, APIs REST y respaldos). La única lista de temas es data/guia.js.
 - Los temas del panel ahora son botones: tocar uno arranca una sesión solo con sus ejercicios. La retroalimentación y el reverso de las tarjetas dicen el tema, y la hoja de repaso cierra con los temas de la guía que aún no se practican.
+
+## Temas de la guía en toda la app y banco completo (7 dic 2026)
+
+- Mínimo de estudio: 3 ejercicios por tema, en todos (los nuevos y los de antes). Se agregaron 117: 62 para los temas nuevos y 55 para temas centrales que tenían 1 o 2 (SQL, ruta crítica, COCOMO, puntos de función, UML, ACID, entre otros). validar.js avisa si algún tema baja de 3.
+- Los ejercicios nuevos son casi todos de opción múltiple con caso, porque es el formato del examen; algunos de relacionar, ordenar y encontrar el error.
+- La correcta era la opción más larga en 56% del primer lote; reescribí opciones hasta bajarlo. En todo el banco queda en 36% (al azar, 33%) y validar.js avisa si pasa de 40%.
+- Sin nueva revisión ciega con subagente: releí las 117 claves y corregí una (bloquear tras intentos fallidos es "reaccionar a ataques" en Bass, no "resistir").
+- Las sesiones reparten entre temas: una ronda por tema antes de repetir, empezando por los temas sin practicar. Aplica a A la medida, misiones, temas sueltos y simulacro.
+- A la medida deja elegir temas cuando hay de 1 a 3 subáreas marcadas (con más serían demasiadas casillas) y agrega el filtro "Temas sin practicar".
+- El Generador asigna a cada ejercicio un tema concreto: el que menos ejercicios de ese tipo tiene en ese momento, o los temas elegidos en A la medida. Sigue aceptando cualquier tema de las subáreas enviadas, por si Claude elige uno cercano.
+- El simulacro reparte las 30 preguntas por subárea (antes, por área), con el método del residuo mayor.
+- docs/AUTODIAGNOSTICO.md resume qué se comprobó, qué ayuda a aprender, los límites y cómo usar la app el último día.

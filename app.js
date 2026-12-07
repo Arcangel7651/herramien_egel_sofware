@@ -108,7 +108,7 @@ const App = (() => {
     const m = elegirSubareaMision();
     root.appendChild(h("section", { class: "card mission" },
       h("h2", {}, "Siguiente misión"),
-      h("p", { class: "soft" }, m ? "10 ejercicios de tus tipos favoritos en " + m.id + " " + m.nombre + ", donde más puedes subir." : "Aún no hay ejercicios cargados."),
+      h("p", { class: "soft" }, m ? "10 ejercicios de tus tipos favoritos en " + m.id + " " + m.nombre + ", donde más puedes subir, repartidos entre sus temas (primero los que no has practicado)." : "Aún no hay ejercicios cargados."),
       h("button", { class: "btn primary block", type: "button", disabled: !m, onclick: iniciarMision }, icon("flag"), "Empezar misión"),
       extraScreens.simulacro ? h("a", { class: "btn block", href: "#simulacro" }, icon("timer"), "Simulacro relámpago (30 preguntas)") : null));
     if (typeof Game !== "undefined") Game.termometro(root);
@@ -207,25 +207,38 @@ const App = (() => {
 
   // Sesión con los ejercicios de un solo tema (primero los no vistos y los fallados).
   function practicarTema(t) {
-    const pool = barajar(banco().filter(e => e.fuente === t.id)).sort((x, y) => peso(x) - peso(y));
+    const pool = repartirPorTema(barajar(banco().filter(e => e.fuente === t.id)), true);
     iniciarSesion({ tipo: "practica", titulo: "Tema " + t.id + " · " + t.tema, cola: pool.map(e => ({ id: e.id })) });
   }
 
   // ---------- Selección de ejercicios ----------
   // Devuelve elementos de cola {id, modo}. tipos puede incluir "recuerda" (opcion con opciones ocultas).
-  function armarCola({ subareas, tipos, filtro = "todas", orden = "mezclado", cantidad = 10, priorizar = true }) {
+  // temas: ids de data/guia.js; vacío = todos los temas de las subáreas elegidas.
+  function armarCola({ subareas, tipos, temas = [], filtro = "todas", orden = "mezclado", cantidad = 10, priorizar = true }) {
     const subs = new Set(subareas);
+    const tem = new Set(temas || []);
     const quiereOpcion = tipos.includes("opcion"), quiereRec = tipos.includes("recuerda");
-    let pool = banco().filter(e => subs.has(e.subarea) && (tipos.includes(e.tipo) || (e.tipo === "opcion" && quiereRec)));
+    let pool = banco().filter(e => subs.has(e.subarea) && (!tem.size || tem.has(e.fuente)) && (tipos.includes(e.tipo) || (e.tipo === "opcion" && quiereRec)));
     if (filtro === "novistas") pool = pool.filter(e => !S().resp[e.id]);
     if (filtro === "errores") pool = pool.filter(e => S().errores[e.id]);
-    pool = barajar(pool);
-    if (priorizar) pool.sort((x, y) => peso(x) - peso(y)); // primero no vistos y fallados
+    if (filtro === "temasnuevos") { const h = temasPracticados(); pool = pool.filter(e => e.fuente && !h.has(e.fuente)); }
+    pool = repartirPorTema(barajar(pool), priorizar);
     if (cantidad !== "todas") pool = pool.slice(0, Number(cantidad));
     if (orden === "subarea") pool.sort((x, y) => x.subarea.localeCompare(y.subarea, undefined, { numeric: true }));
     return pool.map(e => ({ id: e.id, modo: e.tipo === "opcion" && quiereRec && (!quiereOpcion || Math.random() < 0.5) ? "recuerda" : undefined }));
   }
   function peso(e) { const r = S().resp[e.id]; if (!r) return 0; return r.ult ? 2 : 1; }
+  // Temas con al menos un ejercicio respondido.
+  function temasPracticados() { return new Set(banco().filter(e => e.fuente && S().resp[e.id]).map(e => e.fuente)); }
+  // Orden que cubre muchos temas: una ronda por tema antes de repetir (empezando por los temas sin practicar).
+  // Con priorizar, antes que todo van los no vistos y luego los fallados.
+  function repartirPorTema(pool, priorizar) {
+    if (priorizar) pool.sort((x, y) => peso(x) - peso(y));
+    const hechos = temasPracticados(), cuenta = {}, ronda = {};
+    pool.forEach(e => { const t = e.fuente || e.id; ronda[e.id] = cuenta[t] = (cuenta[t] || 0) + 1; });
+    const clave = e => [priorizar ? peso(e) : 0, ronda[e.id], priorizar && hechos.has(e.fuente) ? 1 : 0];
+    return pool.sort((x, y) => { const a = clave(x), b = clave(y); return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
+  }
 
   function elegirSubareaMision() {
     let mejor = null, val = -1;
@@ -384,10 +397,11 @@ const App = (() => {
     let sel = {
       subareas: new Set(ult.subareas || TEMARIO.flatMap(a => a.subareas.map(s => s.id))),
       tipos: new Set(ult.tipos || (favs.length ? favs : ["opcion"])),
+      temas: new Set(ult.temas || []),
       cantidad: ult.cantidad || "10", orden: ult.orden || "subarea", filtro: ult.filtro || "todas"
     };
-    if (params.sub) sel.subareas = new Set([params.sub]);
-    if (params.area) sel.subareas = new Set(areaDe(params.area).subareas.map(s => s.id));
+    if (params.sub) { sel.subareas = new Set([params.sub]); sel.temas = new Set(); }
+    if (params.area) { sel.subareas = new Set(areaDe(params.area).subareas.map(s => s.id)); sel.temas = new Set(); }
     if (params.filtro) sel.filtro = params.filtro;
 
     const form = h("form", { class: "stack", onsubmit: (e) => { e.preventDefault(); empezar(); } });
@@ -419,7 +433,7 @@ const App = (() => {
     }
     const seg = (nombre, leyenda, opciones, clave) => {
       const fs = h("fieldset", { class: "card" }, h("legend", {}, leyenda));
-      const box = h("div", { class: "seg" });
+      const box = h("div", { class: opciones.length > 3 ? "seg dos" : "seg" });
       for (const [v, txt] of opciones) {
         const r = h("input", { type: "radio", name: nombre, value: v });
         r.checked = String(sel[clave]) === v;
@@ -433,11 +447,39 @@ const App = (() => {
     // Solo si el generador existe (window.claude): abre la pestaña Generador con estos filtros.
     const conGen = extraScreens.generador && extraScreens.generador.visible();
     const btnGen = conGen ? h("button", { class: "btn block", type: "button", hidden: true, style: "margin-top:8px",
-      onclick: () => Generador.preseleccionar({ tipos: [...sel.tipos], subareas: [...sel.subareas] }) }, icon("sparkle"), "Generar con Claude") : null;
-    append(form, [fsA, fsT,
+      onclick: () => Generador.preseleccionar({ tipos: [...sel.tipos], subareas: [...sel.subareas], temas: [...sel.temas] }) }, icon("sparkle"), "Generar con Claude") : null;
+    // Temas de data/guia.js: se pueden elegir cuando hay de 1 a 3 subáreas marcadas.
+    const MAX_SUBS_TEMAS = 3;
+    const listaTem = h("div", { class: "stack", style: "gap:6px" });
+    const fsTem = h("fieldset", { class: "card" }, h("legend", {}, "Temas de la guía (opcional)"), listaTem);
+    let clavePintada = null;
+    function pintarTemas() {
+      const subs = [...sel.subareas].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const validos = new Set(subs.flatMap(id => GUIA.temas(id).map(t => t.id)));
+      [...sel.temas].forEach(id => { if (!validos.has(id) || subs.length > MAX_SUBS_TEMAS) sel.temas.delete(id); });
+      const clave = subs.join(",");
+      if (clave === clavePintada) return;
+      clavePintada = clave;
+      listaTem.textContent = "";
+      if (!subs.length || subs.length > MAX_SUBS_TEMAS) {
+        listaTem.appendChild(h("p", { class: "soft small" }, "Marca de 1 a " + MAX_SUBS_TEMAS + " subáreas para elegir temas concretos. Sin elegir, entran todos sus temas y la sesión se reparte entre ellos."));
+        return;
+      }
+      listaTem.appendChild(h("p", { class: "soft small" }, "Sin marcar ninguno, entran todos los temas y la sesión se reparte entre ellos."));
+      const hechos = temasPracticados();
+      for (const id of subs) for (const t of GUIA.temas(id)) {
+        const n = banco().filter(e => e.fuente === t.id).length;
+        const c = h("input", { type: "checkbox", value: t.id });
+        c.checked = sel.temas.has(t.id);
+        c.addEventListener("change", () => { c.checked ? sel.temas.add(t.id) : sel.temas.delete(t.id); sync(); });
+        listaTem.appendChild(h("label", { class: "check" }, c, h("span", {}, t.id + " " + t.tema,
+          h("span", { class: "soft small" }, " · " + n + (n === 1 ? " ejercicio" : " ejercicios") + (hechos.has(t.id) ? " · practicado" : " · sin practicar")))));
+      }
+    }
+    append(form, [fsA, fsTem, fsT,
       seg("cantidad", "Cantidad", [["5", "5"], ["10", "10"], ["20", "20"], ["todas", "Todas"]], "cantidad"),
       seg("orden", "Orden", [["subarea", "Por subárea"], ["mezclado", "Mezclado"]], "orden"),
-      seg("filtro", "Filtro", [["todas", "Todas"], ["novistas", "No vistas"], ["errores", "Solo errores"]], "filtro"),
+      seg("filtro", "Filtro", [["todas", "Todas"], ["novistas", "No vistas"], ["errores", "Solo errores"], ["temasnuevos", "Temas sin practicar"]], "filtro"),
       h("div", { class: "card" }, info, btn, btnGen)]);
     root.appendChild(form);
     // Atajo arriba: empezar sin bajar
@@ -447,12 +489,13 @@ const App = (() => {
       for (const a of TEMARIO) { const ids = a.subareas.map(s => s.id); const n = ids.filter(id => sel.subareas.has(id)).length; a._chk.checked = n === ids.length; a._chk.indeterminate = n > 0 && n < ids.length; }
       for (const id in checksSub) checksSub[id].checked = sel.subareas.has(id);
       for (const id in checksTipo) checksTipo[id].checked = sel.tipos.has(id);
+      pintarTemas();
       const n = armarCola(combinacion()).length;
       info.textContent = n ? n + " ejercicios con esta combinación." : "No hay ejercicios con esta combinación. Prueba otro filtro o agrega subáreas.";
       btn.disabled = !n;
       if (btnGen) btnGen.hidden = !!n;
     }
-    function combinacion() { return { subareas: [...sel.subareas], tipos: [...sel.tipos], cantidad: sel.cantidad, orden: sel.orden, filtro: sel.filtro }; }
+    function combinacion() { return { subareas: [...sel.subareas], tipos: [...sel.tipos], temas: [...sel.temas], cantidad: sel.cantidad, orden: sel.orden, filtro: sel.filtro }; }
     function empezar() {
       const comb = combinacion();
       S().ultimaCombinacion = comb; save();

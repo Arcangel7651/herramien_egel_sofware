@@ -201,6 +201,8 @@ legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 .seg label { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; border: 1px solid var(--line-strong);
   cursor: pointer; font-weight: 600; text-align: center; padding: 4px 6px; font-size: .9rem; transition: background-color var(--t) var(--ease); }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg.dos { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.seg label { text-align: center; }
 .seg label:has(input:checked) { background: var(--accent); color: var(--accent-text); border-color: transparent; }
 .seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 input[type="text"], input[type="number"], textarea { font: inherit; color: var(--text); width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px;

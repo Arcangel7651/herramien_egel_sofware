@@ -119,19 +119,24 @@ const Game = (() => {
 
   // ---------- Simulacro relámpago ----------
   const N_SIM = 30;
-  function reparto() { // proporcional a los reactivos de cada área (residuo mayor)
-    const total = TEMARIO.reduce((s, a) => s + a.reactivos, 0);
-    const r = TEMARIO.map(a => ({ a, exacto: a.reactivos * N_SIM / total }));
-    r.forEach(x => x.n = Math.floor(x.exacto));
-    let falta = N_SIM - r.reduce((s, x) => s + x.n, 0);
+  // Proporcional a los reactivos de cada subárea (residuo mayor), como el examen real.
+  function repartoSub() {
+    const r = TEMARIO.flatMap(a => a.subareas.map(s => ({ a, s })));
+    const total = r.reduce((t, x) => t + x.s.reactivos, 0);
+    r.forEach(x => { x.exacto = x.s.reactivos * N_SIM / total; x.n = Math.floor(x.exacto); });
+    const falta = N_SIM - r.reduce((t, x) => t + x.n, 0);
     [...r].sort((x, y) => (y.exacto - y.n) - (x.exacto - x.n)).slice(0, falta).forEach(x => x.n++);
-    return r.map(x => ({ area: x.a, n: x.n }));
+    return r;
+  }
+  function reparto() {
+    const r = repartoSub();
+    return TEMARIO.map(a => ({ area: a, n: r.filter(x => x.a === a).reduce((t, x) => t + x.n, 0) }));
   }
   function pantallaSimulacro(root) {
     root.appendChild(App.head("Simulacro relámpago", "#mas"));
     const rep = reparto();
     root.appendChild(h("section", { class: "card" },
-      h("p", {}, "30 preguntas de opción múltiple mezcladas en la proporción real del examen, con cronómetro visible. Las respuestas se revisan al final, como en el examen."),
+      h("p", {}, "30 preguntas de opción múltiple en la proporción real del examen por subárea, repartidas entre los temas de la guía, con cronómetro visible. Las respuestas se revisan al final, como en el examen."),
       h("ul", { class: "list" }, rep.map(x => h("li", { class: "row a" + x.area.id, style: "flex-direction:row;justify-content:space-between" }, h("span", {}, x.area.id + " " + x.area.corto), h("strong", { class: "num" }, x.n + " preguntas")))),
       h("p", { class: "soft small" }, "Referencia: en el examen real hay unos 4.5 horas para 143 reactivos disciplinares, poco menos de 2 minutos por reactivo. Aquí el cronómetro solo informa; no hay límite."),
       h("p", { class: "soft small" }, "Lo que falles pasa a Mis errores."),
@@ -139,9 +144,8 @@ const Game = (() => {
   }
   function iniciarSimulacro() {
     const cola = [];
-    for (const { area, n } of reparto()) {
-      const subs = area.subareas.map(s => s.id);
-      cola.push(...App.armarCola({ subareas: subs, tipos: ["opcion"], cantidad: n, orden: "mezclado", priorizar: false }));
+    for (const { s, n } of repartoSub()) {
+      if (n) cola.push(...App.armarCola({ subareas: [s.id], tipos: ["opcion"], cantidad: n, orden: "mezclado", priorizar: false }));
     }
     App.iniciarSesion({ tipo: "simulacro", titulo: "Simulacro relámpago", cola: barajar(cola).map(c => ({ id: c.id })), feedback: false });
   }

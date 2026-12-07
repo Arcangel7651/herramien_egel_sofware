@@ -8,7 +8,8 @@ const Generador = (() => {
   let sample = null;
   let ocupado = false;
   // Varias áreas y subáreas; "otra" = tema propio (Claude elige la subárea entre las áreas marcadas).
-  const paso = { tipo: null, areas: [], subs: [], otra: false, tema: "", cantidad: null, instr: "" };
+  // temas: ids de data/guia.js elegidos en Práctica a la medida (vacío = todos los de cada subárea).
+  const paso = { tipo: null, areas: [], subs: [], temas: [], otra: false, tema: "", cantidad: null, instr: "" };
   const MAX = 30;  // ejercicios por vez
   const LOTE = 5;  // se piden a Claude de 5 en 5 para que cada respuesta salga completa
   let avance = 0;  // cuántos van mientras genera
@@ -30,12 +31,13 @@ const Generador = (() => {
   const visible = () => !!sample;
 
   // Desde Práctica a la medida sin ejercicios: abre la pestaña con esos filtros ya elegidos.
-  function preseleccionar({ tipos = [], subareas = [] }) {
+  function preseleccionar({ tipos = [], subareas = [], temas = [] }) {
     const favs = S().favoritos;
     const validos = tipos.filter(t => TIPOS.some(x => x.id === t));
     paso.tipo = validos.find(t => favs.includes(t)) || validos[0] || null;
     paso.subs = subareas.filter(id => areaDe(id));
     paso.areas = [...new Set(paso.subs.map(id => areaDe(id).id))];
+    paso.temas = temas.filter(id => GUIA.tema(id) && paso.subs.includes(subDeTema(id)));
     paso.otra = false;
     mensaje = null;
     App.go("generador");
@@ -58,15 +60,37 @@ const Generador = (() => {
   const subDe = (subId) => { const a = areaDe(subId); return a && a.subareas.find(x => x.id === subId); };
   const porId = (areas) => areas.slice().sort((a, b) => a.id - b.id);
   const subsDeAreas = () => porId(TEMARIO).filter(a => paso.areas.includes(a.id)).flatMap(a => a.subareas.map(x => x.id));
-  // Reparte la cantidad entre las subáreas elegidas (y el tema propio), en orden al azar.
+  const subDeTema = (id) => String(id).split(".").slice(0, 2).join(".");
+  // Temas candidatos de una subárea: los elegidos en A la medida o, si no hay, todos los de la guía.
+  function candidatos(subId) {
+    const propios = paso.temas.filter(id => subDeTema(id) === subId);
+    return propios.length ? propios : GUIA.temas(subId).map(t => t.id);
+  }
+  // Cuántos ejercicios (o tarjetas) de este tipo tiene ya cada tema en el banco.
+  function cuentaPorTema(t) {
+    const lista = t === "tarjetas" ? (typeof Tarjetas !== "undefined" ? Tarjetas.todas() : []) : App.banco().filter(e => e.tipo === t);
+    const c = {}; lista.forEach(e => { if (e.fuente) c[e.fuente] = (c[e.fuente] || 0) + 1; });
+    return c;
+  }
+  // Reparte la cantidad entre las subáreas elegidas (y el tema propio), en orden al azar, y a cada
+  // ejercicio le asigna un tema concreto: el que menos ejercicios de este tipo tiene en ese momento.
+  // Devuelve ids de tema ("2.2.h") u "otra".
   function plan() {
     const destinos = barajar(subsDeAreas().filter(id => paso.subs.includes(id)).concat(paso.otra && paso.tema.trim() ? ["otra"] : []));
-    return Array.from({ length: paso.cantidad }, (_, i) => destinos[i % destinos.length]);
+    const cuenta = cuentaPorTema(tipoReal(paso.tipo));
+    return Array.from({ length: paso.cantidad }, (_, i) => {
+      const d = destinos[i % destinos.length];
+      if (d === "otra") return d;
+      const ids = barajar(candidatos(d));
+      const elegido = ids.reduce((m, id) => ((cuenta[id] || 0) < (cuenta[m] || 0) ? id : m), ids[0]);
+      cuenta[elegido] = (cuenta[elegido] || 0) + 1;
+      return elegido;
+    });
   }
   // ---------- Lo mínimo de data/guia.js para el prompt ----------
   // Subáreas cuyos temas van en el prompt: las del lote y, con "Otro tema", las de las áreas marcadas.
   function subsDelPrompt(lote) {
-    const propias = [...new Set(lote.filter(d => d !== "otra"))];
+    const propias = [...new Set(lote.filter(d => d !== "otra").map(subDeTema))];
     const extra = lote.includes("otra") ? subsDeAreas().filter(id => !propias.includes(id)) : [];
     return propias.concat(extra).slice(0, MAX_LINEAS_TEMAS); // una línea por subárea, máximo 10 líneas
   }
@@ -89,7 +113,7 @@ const Generador = (() => {
     const lineas = ["Genera " + lote.length + " ejercicio(s) de práctica para el EGEL Plus ISOFT (Ceneval), tipo " + t + ", repartidos así:"];
     for (const [d, n] of Object.entries(cuenta)) {
       if (d === "otra") lineas.push("- " + n + " sobre: " + paso.tema.trim() + " (usa el tema más cercano de la lista)");
-      else lineas.push("- " + n + " de la subárea " + d + " " + subDe(d).nombre);
+      else lineas.push("- " + n + " del tema " + d + " " + GUIA.tema(d).tema + " (subárea " + subDeTema(d) + " " + subDe(subDeTema(d)).nombre + ")");
     }
     lineas.push("Temas (fuente = uno de estos ids):");
     subsDelPrompt(lote).forEach(id => lineas.push(id + ": " + GUIA.temas(id).map(x => x.id + " " + x.tema).join("; ")));
@@ -99,7 +123,7 @@ const Generador = (() => {
     if (ej) lineas.push("Estilo de la guía oficial (" + ej.formato + "): " + ej.caso + " " + ej.enunciado + " " + ej.opciones.map((o, i) => "ABC"[i] + ") " + o).join(" "));
     if (paso.instr.trim()) lineas.push("Instrucción: " + paso.instr.trim());
     lineas.push("Esquema de cada elemento: " + ESQUEMAS[t]);
-    const reglas = ["español de México", "caso aplicado breve con una organización concreta, como en la guía", "fuente = id exacto de un tema de la lista"];
+    const reglas = ["español de México", "caso aplicado breve con una organización concreta, como en la guía", "fuente = id exacto del tema asignado (para un tema propio, el más cercano de la lista)"];
     if (t === "opcion") reglas.push("3 opciones y una sola correcta (correcta = índice 0-2), porQueNo vacío en la correcta, mezcla los formatos directo, completamiento y ordenamiento");
     if (t === "relacionar") reglas.push("4 pares de conceptos que se confunden");
     if (t === "error") reglas.push("un solo error claro; error = índice de la línea");
@@ -247,7 +271,13 @@ const Generador = (() => {
       inp.addEventListener("input", () => { paso.tema = inp.value; actualizar(); });
       campo = h("div", { style: "margin-top:8px" }, inp);
     }
-    root.appendChild(h("fieldset", { class: "card" }, h("legend", {}, "3. Subáreas (una o varias)"), bloques,
+    paso.temas = paso.temas.filter(id => paso.subs.includes(subDeTema(id)));
+    const notaTemas = paso.temas.length
+      ? h("div", { class: "stack", style: "gap:6px;margin-top:12px" },
+          h("p", { class: "small" }, icon("book"), " Solo estos temas, elegidos en A la medida: " + paso.temas.map(id => id + " " + GUIA.tema(id).tema).join("; ") + "."),
+          h("button", { class: "btn ghost", type: "button", onclick: () => { paso.temas = []; App.render(); } }, "Usar todos los temas"))
+      : h("p", { class: "soft small", style: "margin-top:12px" }, "Cada ejercicio se pide para un tema concreto de la guía, empezando por los que tienen menos ejercicios de este tipo.");
+    root.appendChild(h("fieldset", { class: "card" }, h("legend", {}, "3. Subáreas (una o varias)"), bloques, notaTemas,
       h("div", { class: "types", style: "margin-top:12px" }, opcion(paso.otra, "Otro tema", "Escribe un tema", () => { paso.otra = !paso.otra; }, true)), campo));
     if (!paso.subs.length && !paso.otra) return mostrarMensaje(root);
 
