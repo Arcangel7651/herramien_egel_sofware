@@ -52,8 +52,9 @@ const Extras = (() => {
     if (typeof LENGUAJE === "undefined") return;
     root.appendChild(h("section", { class: "card" },
       h("p", {}, "60 reactivos: 30 de comprensión lectora y 30 de redacción indirecta. No piden definir reglas: piden elegir el texto o enunciado correcto."),
-      h("button", { class: "btn primary block", type: "button", onclick: () => App.iniciarSesion({ tipo: "practica", titulo: "Redacción indirecta", cola: barajar(LENGUAJE.preguntas.map(p => ({ id: p.id }))) }) },
-        icon("play"), "Practicar " + LENGUAJE.preguntas.length + " preguntas de redacción")));
+      h("button", { class: "btn primary block", type: "button", onclick: () => App.iniciarSesion({ tipo: "practica", titulo: "Lenguaje y comunicación", cola: barajar(LENGUAJE.preguntas.map(p => ({ id: p.id }))) }) },
+        icon("play"), "Practicar " + LENGUAJE.preguntas.length + " preguntas"),
+      h("p", { class: "soft small" }, "Incluye los " + LENGUAJE.preguntas.filter(p => p.oficial).length + " ejemplos de la guía oficial: lectura y redacción.")));
     const lista = (t, xs) => h("section", { class: "card" }, h("h2", {}, t), h("ul", { style: "margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px" }, xs.map(x => h("li", {}, x))));
     root.appendChild(lista("Comprensión lectora", LENGUAJE.estrategias.lectura));
     root.appendChild(lista("Redacción indirecta", LENGUAJE.estrategias.redaccion));

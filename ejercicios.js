@@ -25,6 +25,7 @@ function append(el, kids) {
 // Íconos SVG de trazo uniforme (marcado constante del código, no de datos).
 const ICONOS = {
   check: '<path d="M20 6 9 17l-5-5"/>',
+  circle: '<circle cx="12" cy="12" r="8"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
@@ -51,6 +52,7 @@ const ICONOS = {
   sync: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20.5V16h-4.5"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   thermo: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
   logo: '<path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'
 };
 function icon(name) {
@@ -83,7 +85,8 @@ const Ejercicios = (() => {
       h("div", { class: "verdict" }, icon(ok ? "check" : "x"), ok ? "¡Correcto!" : "No es la respuesta"),
       ej.explicacion ? h("p", {}, ej.explicacion) : null,
       cuerpo,
-      ej.concepto ? h("p", { class: "concepto soft" }, h("strong", {}, "Concepto: "), ej.concepto) : null
+      ej.concepto ? h("p", { class: "concepto soft" }, h("strong", {}, "Concepto: "), ej.concepto) : null,
+      ej.oficial && ej.claveInferida ? h("p", { class: "soft small" }, icon("info"), " La guía oficial no publica la respuesta de este ejemplo: la clave y la explicación son nuestras.") : null
     );
   }
 

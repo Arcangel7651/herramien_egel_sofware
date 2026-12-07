@@ -101,7 +101,7 @@ Es una pantalla donde ella pide ejercicios nuevos casi sin escribir: elige con b
 **Cómo gasta lo menos posible:**
 
 - **Modelo rápido:** cada petición usa el nivel `quick`, el más ligero.
-- **Petición mínima:** solo se envía el esquema del tipo elegido, el nombre de la subárea con sus temas en una línea, la instrucción de ella y unas reglas cortas. Nunca el banco completo ni el historial.
+- **Petición mínima:** solo se envía el esquema del tipo elegido, el nombre de la subárea con sus temas en una línea, la instrucción de ella y unas reglas cortas. Nunca el banco completo ni el historial. Desde el 7 dic 2026, los temas salen de data/guia.js (máximo 10 líneas), junto con el descriptor del área en una o dos frases y un ejemplo oficial del mismo formato. Cada ejercicio generado debe traer "fuente" con el id de un tema enviado.
 - **Respuesta corta:** solo JSON, explicaciones de máximo 40 palabras, sin texto extra. Máximo 5 ejercicios por petición.
 - **Sin repetir:** lo generado se guarda para siempre, así que nunca se pide dos veces lo mismo. El botón se desactiva mientras espera y no reintenta solo si algo falla.
 - **Contador visible:** muestra cuántos ha generado hoy, para que ella misma lo dosifique.
@@ -195,6 +195,8 @@ El estilo es minimalista, con glassmorphism solo en las tarjetas. Sobre un fondo
 ## Contenido: el banco de preguntas
 
 La meta es 143 preguntas, una por cada reactivo disciplinar real, repartidas como en el examen. Responder el banco completo equivale a una vuelta por todo el examen. Si sobra tiempo, se sube a unas 215 (1.5 por reactivo) empezando por las subáreas con más peso.
+
+> Actualización (7 dic 2026): la base de conocimiento ahora es data/guia.js, con 6 a 10 temas por subárea marcados como "guia" o "inferido". Cada ejercicio y tarjeta lleva "fuente" con el id de su tema. La tabla de abajo queda como antecedente.
 
 Los temas por subárea son inferidos: la guía no los publica. Salen de sus descriptores (que mencionan requerimientos de calidad, patrones de diseño, fragmentación y replicación de bases de datos, paradigmas lógico y funcional, estimación y viabilidad técnica), de sus reactivos de ejemplo y de su bibliografía.
 

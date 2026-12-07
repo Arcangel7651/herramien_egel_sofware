@@ -87,3 +87,19 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - El QR es lo primero de la pantalla de inicio en computadoras, siempre y sin botón para cerrarlo. En teléfonos no sale en el inicio, porque ahí no sirve, pero sí siempre en Más. Si falta EGEL_HOST, la tarjeta muestra el comando para guardarlo.
 - La dirección por IP dejó de salir, porque cambia y solo el lanzador la conocía. Si el nombre .local no abre en el iPhone, el README explica cómo usar la IP.
 - Para probar en Windows con Android: EGEL_HOST con la IP de la computadora (README, "Para quien mantiene la app").
+
+## Guía oficial como base de conocimiento (7 dic 2026)
+
+- El PDF venía como GUIA-EGEL-ISOFT.pdf en la raíz; lo moví a docs/guia-egel-isoft-2026.pdf, la ruta que pide la tarea.
+- El repositorio es público y el PDF es de Ceneval (derechos reservados, p. 6): no se sube a git (docs/*.pdf en .gitignore) ni a la imagen de Docker (.dockerignore). Cada quien lo descarga de ceneval.edu.mx. En la app solo van resúmenes con mis palabras y los reactivos de ejemplo que la guía publica para practicar.
+- Los conteos de la guía (p. 11) coinciden con temario.js en las 14 subáreas; no hubo que corregir nada. Los nombres cortos de temario.js se quedan; los nombres oficiales completos van en data/guia.js.
+- Temas: 6 a 10 por subárea (106 en total). 47 salen de la guía (descriptor, ejemplo o bibliografía, con página) y 59 son inferidos; cada uno dice cuál es en "origen" y por qué en "respaldo".
+- Auditoría: quité 3 ejercicios que la guía no respalda (2.3-005 y 2.3-007 de APIs REST, 3.4-006 de respaldos) y 3 tarjetas (códigos HTTP, REST sin estado, DevOps). La guía trata 2.3 como interfaz humano-computadora y no menciona APIs, respaldos ni DevOps. Los ids borrados no se reutilizan.
+- Los ejercicios nuevos imitan el estilo de los ejemplos de la guía: una organización concreta (restaurante, clínica, banco), no siempre Nimbus Software. Cambié la regla del generador para que pida lo mismo.
+- Prioridad a 2.2, 1.1 y 4.3: se completaron primero y con algunos ejercicios de más; todas las subáreas quedaron arriba de su número de reactivos.
+- Los 4 ejemplos disciplinarios de la guía no traen clave (solo hay clave para lenguaje y comunicación). La clave y la explicación son nuestras, se marcan con claveInferida y la app lo dice al responder. Igual para los 3 de la lectura de Siam.
+- Los ejemplos oficiales conservan el orden de opciones de la guía, así que no cuentan en el reparto de letras (30-37%). En Lenguaje quedan 10 preguntas propias: 3/3/4 es lo más parejo posible y validar.js solo da un aviso.
+- La guía escribe "Phyton" en un ejemplo; lo corregí a Python y lo anoté en data/guia.js.
+- Renombré el tema 2.3.b a "Casos de prueba para interfaces (validaciones y escenarios de tarea)" tras la revisión ciega, que lo encontró ambiguo. La revisión acertó 72 de 72 claves; sus observaciones de estilo (respuestas obvias, distractores flojos) ya están corregidas.
+- validar.js ya no exige el número exacto de ejercicios por subárea, sino un mínimo (los reactivos de la subárea), 2 ejercicios por tema de la guía, 1 por tema inferido y 1 tarjeta por tema.
+- Con docker compose la carpeta se monta como volumen, así que en la computadora local nginx sigue sirviendo docs/*.pdf si existe. .dockerignore solo lo saca de la imagen. No pasa nada: el archivo nunca sale de esa computadora.

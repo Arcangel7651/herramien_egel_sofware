@@ -157,7 +157,7 @@ const App = (() => {
     for (const s of a.subareas) {
       const ss = statsSub(s.id); const es = estado(ss.vistos, ss.dominio);
       const tp = typeof Tarjetas !== "undefined" ? Tarjetas.pendientesSub(s.id) : null;
-      subs.appendChild(h("button", { class: "sub", type: "button", onclick: () => go("medida", { sub: s.id }) },
+      const boton = h("button", { class: "sub", type: "button", onclick: () => go("medida", { sub: s.id }) },
         h("div", { class: "top" }, h("strong", {}, s.id + " " + s.nombre), h("span", { class: "status " + es.cls }, es.txt)),
         bar(ss.dominio),
         h("div", { class: "meta num" },
@@ -166,7 +166,8 @@ const App = (() => {
           h("span", {}, ss.pct == null ? "sin intentos" : pct(ss.pct) + " aciertos"),
           tp == null ? null : h("span", {}, tp + " tarjetas pendientes"),
           h("span", {}, "Última: " + hace(ss.ultima)),
-          h("span", {}, s.reactivos + " reactivos"))));
+          h("span", {}, s.reactivos + " reactivos")));
+      subs.appendChild(h("div", { class: "sub-wrap" }, boton, listaTemas(s.id)));
     }
     subs.appendChild(h("button", { class: "btn block", type: "button", onclick: () => go("medida", { area: a.id }) }, icon("play"), "Practicar toda el área"));
     const cab = h("button", { class: "area-head", type: "button", "aria-expanded": open ? "true" : "false", "aria-controls": id,
@@ -178,6 +179,26 @@ const App = (() => {
         h("span", { class: "soft small num" }, "Dominio " + pct(st.dominio) + " · " + st.vistos + "/" + st.total + " vistos · " + a.reactivos + " reactivos")),
       h("span", { class: "chev" }, icon("chevron")));
     return h("section", { class: "card area a" + a.id }, cab, subs);
+  }
+
+  // Temas de la subárea según data/guia.js, con indicador (ícono + texto) de los ya practicados.
+  // Practicado = al menos un ejercicio con ese tema en "fuente" ya respondido.
+  const temasAbiertos = new Set();
+  function listaTemas(subId) {
+    if (typeof GUIA === "undefined") return null;
+    const temas = GUIA.temas(subId);
+    if (!temas.length) return null;
+    const hechos = new Set(banco().filter(e => e.subarea === subId && e.fuente && S().resp[e.id]).map(e => e.fuente));
+    const n = temas.filter(t => hechos.has(t.id)).length;
+    const det = h("details", { class: "temas", open: temasAbiertos.has(subId) ? "" : null },
+      h("summary", {}, "Temas de la guía: " + n + " de " + temas.length + " practicados"),
+      h("ul", {}, temas.map(t => {
+        const ok = hechos.has(t.id);
+        return h("li", { class: ok ? "hecho" : "" }, icon(ok ? "check" : "circle"),
+          h("span", {}, t.tema, h("span", { class: "soft small" }, (ok ? " · practicado" : " · sin practicar") + (t.origen === "guia" ? " · de la guía, p. " + t.pagina : " · inferido"))));
+      })));
+    det.addEventListener("toggle", () => { det.open ? temasAbiertos.add(subId) : temasAbiertos.delete(subId); });
+    return det;
   }
 
   // ---------- Selección de ejercicios ----------
@@ -283,7 +304,8 @@ const App = (() => {
       h("span", { class: "tag" }, sub ? sub.id + " " + sub.nombre : (ej.subarea || "")),
       h("span", { class: "tag" }, nombreTipo(item.modo === "recuerda" ? "recuerda" : ej.tipo)),
       item.repaso ? h("span", { class: "tag" }, "Repaso") : null,
-      ej.generado ? h("span", { class: "tag ai" }, icon("sparkle"), "Generado por IA") : null));
+      ej.generado ? h("span", { class: "tag ai" }, icon("sparkle"), "Generado por IA") : null,
+      ej.oficial ? h("span", { class: "tag oficial" }, icon("book"), "Ejemplo de la guía oficial" + (ej.pagina ? " (p. " + ej.pagina + ")" : "")) : null));
     const cuerpo = h("div", { class: "stack" });
     card.appendChild(cuerpo);
     root.appendChild(card);
@@ -512,7 +534,7 @@ const App = (() => {
     if (typeof Game !== "undefined") Game.chip();
   }
   function badgeErrores() {
-    const nErr = Object.keys(S().errores).length;
+    const nErr = Object.keys(S().errores).filter(id => porId(id)).length;
     const b = document.getElementById("badge-errores"); if (b) { b.textContent = nErr; b.hidden = !nErr; }
   }
   function registrarPantalla(name, def) { extraScreens[name] = def; }

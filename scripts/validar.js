@@ -1,5 +1,7 @@
-// Valida el banco: esquemas, 3 opciones con una correcta, reparto de la letra correcta,
-// ids únicos, conteo por subárea, tarjetas y preguntas de Lenguaje y comunicación.
+// Valida el banco: esquemas, 3 opciones con una correcta, reparto de la letra correcta, ids únicos,
+// "fuente" de cada ejercicio y tarjeta contra los temas de data/guia.js, mínimos por subárea
+// (tantos ejercicios como reactivos) y por tema (2 si sale de la guía, 1 si es inferido),
+// tarjetas y preguntas de Lenguaje y comunicación.
 // Uso: node scripts/validar.js   (sale con código 1 si hay errores)
 const fs = require("fs");
 const path = require("path");
@@ -9,10 +11,11 @@ const raiz = path.join(__dirname, "..");
 const errores = [], avisos = [];
 const err = (m) => errores.push(m), aviso = (m) => avisos.push(m);
 
-function cargar(rel, nombres) {
+// previos: archivos que se cargan antes en el mismo contexto (por ejemplo, data/guia.js).
+function cargar(rel, nombres, previos = []) {
   const p = path.join(raiz, rel);
   if (!fs.existsSync(p)) return null;
-  const src = fs.readFileSync(p, "utf8");
+  const src = previos.map(x => fs.readFileSync(path.join(raiz, x), "utf8")).join("\n;") + "\n;" + fs.readFileSync(p, "utf8");
   const exp = "\n;({" + nombres.map(n => `${n}: typeof ${n} !== "undefined" ? ${n} : undefined`).join(",") + "})";
   try { return vm.runInNewContext(src + exp, {}, { filename: rel }); }
   catch (e) { err(`${rel}: no se pudo ejecutar (${e.message})`); return null; }
@@ -24,6 +27,38 @@ const subareas = {};
 for (const a of TEMARIO) for (const s of a.subareas) subareas[s.id] = { area: a.id, reactivos: s.reactivos, nombre: s.nombre };
 
 const esTexto = (x) => typeof x === "string" && x.trim().length > 0;
+
+// ---- Guía oficial (data/guia.js) ----
+const { GUIA } = cargar("data/guia.js", ["GUIA"]) || {};
+if (!GUIA) { console.error("No se pudo cargar data/guia.js"); process.exit(1); }
+const temas = {}; // id -> tema (con su subárea)
+for (const a of GUIA.areas) {
+  const t = TEMARIO.find(x => x.id === a.id);
+  if (!t || t.reactivos !== a.reactivos) err(`guia.js: el área ${a.id} no coincide con temario.js`);
+  for (const s of a.subareas) if (!subareas[s.id] || subareas[s.id].reactivos !== s.reactivos) err(`guia.js: la subárea ${s.id} (${s.reactivos} reactivos) no coincide con temario.js`);
+}
+for (const id of Object.keys(subareas)) {
+  const lista = GUIA.temasPorSubarea[id] || [];
+  if (lista.length < 6 || lista.length > 10) err(`guia.js: ${id} tiene ${lista.length} temas (deben ser de 6 a 10)`);
+  for (const t of lista) {
+    if (!/^\d\.\d\.[a-j]$/.test(t.id) || !t.id.startsWith(id + ".")) err(`guia.js: id de tema inválido "${t.id}" en ${id}`);
+    if (temas[t.id]) err(`guia.js: tema repetido ${t.id}`);
+    if (!esTexto(t.tema)) err(`guia.js: ${t.id} sin texto`);
+    if (t.origen === "guia") { if (!Number.isInteger(t.pagina)) err(`guia.js: ${t.id} es de la guía pero no trae página`); }
+    else if (t.origen !== "inferido") err(`guia.js: ${t.id} con origen "${t.origen}" (debe ser "guia" o "inferido")`);
+    if (!esTexto(t.respaldo)) aviso(`guia.js: ${t.id} sin respaldo`);
+    temas[t.id] = Object.assign({ subarea: id }, t);
+  }
+}
+for (const n of [1, 2, 3, 4]) if (!GUIA.descriptores[n] || !esTexto(GUIA.descriptores[n].resumen)) err(`guia.js: faltan los descriptores del área ${n}`);
+const nTemas = Object.values(temas), nGuia = nTemas.filter(t => t.origen === "guia").length;
+console.log(`Guía: ${nTemas.length} temas (${nGuia} de la guía, ${nTemas.length - nGuia} inferidos), ${GUIA.ejemplosOficiales.length} ejemplos oficiales`);
+function revisarFuente(tag, x) {
+  if (!esTexto(x.fuente)) return err(`${tag}: falta "fuente" (id de tema de data/guia.js)`);
+  const t = temas[x.fuente];
+  if (!t) return err(`${tag}: la fuente "${x.fuente}" no es un tema de data/guia.js`);
+  if (t.subarea !== x.subarea) err(`${tag}: la fuente ${x.fuente} es de otra subárea (${t.subarea})`);
+}
 const ids = new Set();
 const PROHIBIDAS = /todas las anteriores|ninguna de las anteriores|ambas son correctas/i;
 
@@ -34,6 +69,8 @@ function validarEjercicio(e, archivo, areaEsperada) {
   if (typeof e.area !== "number") err(`${tag}: "area" debe ser número`);
   if (ids.has(e.id)) err(`${tag}: id repetido`); ids.add(e.id);
   if (areaEsperada != null && e.area !== areaEsperada) err(`${tag}: area ${e.area} no corresponde al archivo (${areaEsperada})`);
+  if (areaEsperada != null) revisarFuente(tag, e);
+  if (e.oficial && !Number.isInteger(e.pagina)) err(`${tag}: ejemplo oficial sin página`);
   const sub = subareas[e.subarea];
   if (areaEsperada != null) {
     if (!sub) err(`${tag}: subárea ${e.subarea} no existe en el temario`);
@@ -76,8 +113,9 @@ function validarEjercicio(e, archivo, areaEsperada) {
   }
 }
 
+// Los ejemplos oficiales conservan el orden de la guía, así que no cuentan en el reparto.
 function reparto(lista, etiqueta) {
-  const ops = lista.filter(e => e.tipo === "opcion" && [0, 1, 2].includes(e.correcta));
+  const ops = lista.filter(e => e.tipo === "opcion" && !e.oficial && [0, 1, 2].includes(e.correcta));
   if (!ops.length) return;
   const c = [0, 0, 0]; ops.forEach(e => c[e.correcta]++);
   const p = c.map(x => x / ops.length * 100);
@@ -102,16 +140,22 @@ for (const n of [1, 2, 3, 4]) {
   if (lista.length) console.log("  Tipos: " + Object.entries(porTipo).map(([k, v]) => `${k} ${v}`).join(", "));
   const fmts = {}; lista.filter(e => e.tipo === "opcion").forEach(e => fmts[e.formato || "directo"] = (fmts[e.formato || "directo"] || 0) + 1);
   if (lista.length) console.log("  Formatos de opción: " + Object.entries(fmts).map(([k, v]) => `${k} ${v}`).join(", "));
-  const enConstruccion = lista.length < 10;
   for (const s of area.subareas) {
     const c = lista.filter(e => e.subarea === s.id).length;
-    const linea = `  ${s.id} ${s.nombre}: ${c}/${s.reactivos}`;
-    console.log(linea);
-    if (c !== s.reactivos) (enConstruccion ? aviso : err)(`Subárea ${s.id}: ${c} ejercicios, se esperaban ${s.reactivos}`);
+    console.log(`  ${s.id} ${s.nombre}: ${c} ejercicios (mínimo ${s.reactivos})`);
+    if (c < s.reactivos) err(`Subárea ${s.id}: ${c} ejercicios, el mínimo son ${s.reactivos} (sus reactivos en el examen)`);
   }
   reparto(lista, `Área ${n}`);
 }
 reparto(todos, "Global");
+// Mínimo por tema: 2 si sale de la guía, 1 si es inferido.
+for (const t of nTemas) {
+  const c = todos.filter(e => e.fuente === t.id).length, min = t.origen === "guia" ? 2 : 1;
+  if (c < min) err(`Tema ${t.id} (${t.origen}): ${c} ejercicios, el mínimo es ${min}`);
+}
+for (const g of GUIA.ejemplosOficiales.filter(g => g.seccion === "disciplinar"))
+  if (!todos.some(e => e.oficial && e.fuente === g.fuente && e.enunciado === g.enunciado)) err(`El ejemplo oficial ${g.id} no está en el banco`);
+console.log(`Ejemplos oficiales en el banco: ${todos.filter(e => e.oficial).length}`);
 const opc = todos.filter(e => e.tipo === "opcion");
 const conCaso = opc.filter(e => esTexto(e.caso)).length;
 if (opc.length) console.log(`Opción múltiple con caso: ${conCaso}/${opc.length} (${(conCaso / opc.length * 100).toFixed(0)}%)`);
@@ -126,14 +170,16 @@ if (m && Array.isArray(m.TARJETAS)) {
     for (const k of ["id", "subarea", "frente", "reverso"]) if (!esTexto(t[k])) err(`${tag}: falta "${k}"`);
     if (tids.has(t.id)) err(`${tag}: id repetido`); tids.add(t.id);
     if (!subareas[t.subarea]) err(`${tag}: subárea inexistente`);
+    revisarFuente(tag, t);
     porSub[t.subarea] = (porSub[t.subarea] || 0) + 1;
   }
   console.log(`Tarjetas: ${m.TARJETAS.length}`);
-  for (const id of Object.keys(subareas)) if ((porSub[id] || 0) !== 5) err(`Tarjetas de ${id}: ${porSub[id] || 0}, se esperaban 5`);
+  for (const id of Object.keys(subareas)) if ((porSub[id] || 0) < 5) err(`Tarjetas de ${id}: ${porSub[id] || 0}, el mínimo son 5`);
+  for (const t of nTemas) if (!m.TARJETAS.some(x => x.fuente === t.id)) err(`Tema ${t.id} sin tarjeta`);
 } else aviso("data/mazos.js no existe todavía");
 
 // ---- Lenguaje y comunicación ----
-const l = cargar("data/lenguaje.js", ["LENGUAJE"]);
+const l = cargar("data/lenguaje.js", ["LENGUAJE"], ["data/guia.js"]);
 if (l && l.LENGUAJE) {
   const preg = l.LENGUAJE.preguntas || [];
   preg.forEach(e => validarEjercicio(e, "data/lenguaje.js", null));

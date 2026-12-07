@@ -42,13 +42,16 @@ const Generador = (() => {
   }
 
   // ---------- Esquemas mínimos por tipo ----------
+  // Cada elemento trae "fuente": el id de un tema de data/guia.js (por ejemplo "2.2.c").
   const ESQUEMAS = {
-    opcion: '{"caso":"...","enunciado":"...","opciones":["...","...","..."],"correcta":0,"explicacion":"...","porQueNo":["","por qué falla B","por qué falla C"],"concepto":"..."}',
-    ordenar: '{"enunciado":"Ordena ...","pasos":["paso 1","paso 2","paso 3","paso 4"],"explicacion":"...","concepto":"..."}',
-    relacionar: '{"enunciado":"Relaciona ...","pares":[["concepto","descripción"],["...","..."],["...","..."],["...","..."]],"explicacion":"...","concepto":"..."}',
-    error: '{"enunciado":"... ¿Qué línea está mal?","lineas":["...","...","...","..."],"error":2,"correccion":"línea corregida","explicacion":"...","concepto":"..."}',
-    tarjetas: '{"frente":"pregunta corta","reverso":"respuesta de máximo 2 líneas"}'
+    opcion: '{"fuente":"id de tema","formato":"directo|completamiento|ordenamiento","caso":"...","enunciado":"...","opciones":["...","...","..."],"correcta":0,"explicacion":"...","porQueNo":["","por qué falla B","por qué falla C"],"concepto":"..."}',
+    ordenar: '{"fuente":"id de tema","enunciado":"Ordena ...","pasos":["paso 1","paso 2","paso 3","paso 4"],"explicacion":"...","concepto":"..."}',
+    relacionar: '{"fuente":"id de tema","enunciado":"Relaciona ...","pares":[["concepto","descripción"],["...","..."],["...","..."],["...","..."]],"explicacion":"...","concepto":"..."}',
+    error: '{"fuente":"id de tema","enunciado":"... ¿Qué línea está mal?","lineas":["...","...","...","..."],"error":2,"correccion":"línea corregida","explicacion":"...","concepto":"..."}',
+    tarjetas: '{"fuente":"id de tema","frente":"pregunta corta","reverso":"respuesta de máximo 2 líneas"}'
   };
+  const FORMATOS = ["directo", "completamiento", "ordenamiento"];
+  const MAX_LINEAS_TEMAS = 10;
   const tipoReal = (t) => (t === "recuerda" ? "opcion" : t);
 
   const areaDe = (subId) => TEMARIO.find(a => a.subareas.some(x => x.id === subId));
@@ -60,19 +63,44 @@ const Generador = (() => {
     const destinos = barajar(subsDeAreas().filter(id => paso.subs.includes(id)).concat(paso.otra && paso.tema.trim() ? ["otra"] : []));
     return Array.from({ length: paso.cantidad }, (_, i) => destinos[i % destinos.length]);
   }
+  // ---------- Lo mínimo de data/guia.js para el prompt ----------
+  // Subáreas cuyos temas van en el prompt: las del lote y, con "Otro tema", las de las áreas marcadas.
+  function subsDelPrompt(lote) {
+    const propias = [...new Set(lote.filter(d => d !== "otra"))];
+    const extra = lote.includes("otra") ? subsDeAreas().filter(id => !propias.includes(id)) : [];
+    return propias.concat(extra).slice(0, MAX_LINEAS_TEMAS); // una línea por subárea, máximo 10 líneas
+  }
+  // Temas válidos para "fuente" en este lote (exactamente los que viajaron en el prompt).
+  function temasDelPrompt(lote) {
+    const ids = new Set();
+    subsDelPrompt(lote).forEach(id => GUIA.temas(id).forEach(x => ids.add(x.id)));
+    return ids;
+  }
+  function ejemploOficial(t, areas) {
+    const of = GUIA.ejemplosOficiales.filter(e => e.seccion === "disciplinar");
+    if (t === "ordenar") return of.find(e => e.formato === "ordenamiento");
+    if (t !== "opcion") return null;
+    return of.find(e => areas.includes(Number(e.subarea[0]))) || of[0];
+  }
   function armarPrompt(lote) {
     const t = tipoReal(paso.tipo);
     const cuenta = {};
     lote.forEach(d => { cuenta[d] = (cuenta[d] || 0) + 1; });
     const lineas = ["Genera " + lote.length + " ejercicio(s) de práctica para el EGEL Plus ISOFT (Ceneval), tipo " + t + ", repartidos así:"];
     for (const [d, n] of Object.entries(cuenta)) {
-      if (d === "otra") lineas.push("- " + n + " sobre el tema: " + paso.tema.trim() + " (subarea: la más cercana de " + subsDeAreas().map(id => id + " " + subDe(id).nombre).join("; ") + ")");
-      else { const x = subDe(d); lineas.push("- " + n + " de la subárea " + x.id + " " + x.nombre + ". Temas: " + x.temas); }
+      if (d === "otra") lineas.push("- " + n + " sobre: " + paso.tema.trim() + " (usa el tema más cercano de la lista)");
+      else lineas.push("- " + n + " de la subárea " + d + " " + subDe(d).nombre);
     }
+    lineas.push("Temas (fuente = uno de estos ids):");
+    subsDelPrompt(lote).forEach(id => lineas.push(id + ": " + GUIA.temas(id).map(x => x.id + " " + x.tema).join("; ")));
+    const areas = [...new Set(subsDelPrompt(lote).map(id => Number(id[0])))].sort();
+    areas.forEach(a => lineas.push("Descriptor del área " + a + ": " + GUIA.descriptores[a].resumen));
+    const ej = ejemploOficial(t, areas);
+    if (ej) lineas.push("Estilo de la guía oficial (" + ej.formato + "): " + ej.caso + " " + ej.enunciado + " " + ej.opciones.map((o, i) => "ABC"[i] + ") " + o).join(" "));
     if (paso.instr.trim()) lineas.push("Instrucción: " + paso.instr.trim());
-    lineas.push("Esquema de cada elemento: " + ESQUEMAS[t].replace("{", '{"subarea":"' + (lote.find(d => d !== "otra") || subsDeAreas()[0]) + '",'));
-    const reglas = ["español de México", "caso de la empresa ficticia Nimbus Software", "subarea = id de su subárea"];
-    if (t === "opcion") reglas.push("3 opciones y una sola correcta (correcta = índice 0-2), porQueNo vacío en la correcta");
+    lineas.push("Esquema de cada elemento: " + ESQUEMAS[t]);
+    const reglas = ["español de México", "caso aplicado breve con una organización concreta, como en la guía", "fuente = id exacto de un tema de la lista"];
+    if (t === "opcion") reglas.push("3 opciones y una sola correcta (correcta = índice 0-2), porQueNo vacío en la correcta, mezcla los formatos directo, completamiento y ordenamiento");
     if (t === "relacionar") reglas.push("4 pares de conceptos que se confunden");
     if (t === "error") reglas.push("un solo error claro; error = índice de la línea");
     if (t !== "tarjetas") reglas.push("explicacion de máx. 40 palabras");
@@ -83,8 +111,10 @@ const Generador = (() => {
 
   // ---------- Validación contra el esquema ----------
   const txt = (x) => typeof x === "string" && x.trim().length > 0;
-  function validar(o, t) {
+  // temas: ids de tema válidos para este lote; sin "fuente" válida, se descarta.
+  function validar(o, t, temas) {
     if (!o || typeof o !== "object") return false;
+    if (!txt(o.fuente) || !temas.has(o.fuente.trim()) || !GUIA.tema(o.fuente.trim())) return false;
     if (t === "tarjetas") return txt(o.frente) && txt(o.reverso);
     if (!txt(o.enunciado) || !txt(o.explicacion) || !txt(o.concepto)) return false;
     if (t === "opcion") {
@@ -104,8 +134,8 @@ const Generador = (() => {
   function limpiar(o, t) {
     const campos = { opcion: ["caso", "enunciado", "opciones", "correcta", "explicacion", "porQueNo", "concepto"], ordenar: ["enunciado", "pasos", "explicacion", "concepto"],
       relacionar: ["enunciado", "pares", "explicacion", "concepto"], error: ["enunciado", "lineas", "error", "correccion", "explicacion", "concepto"], tarjetas: ["frente", "reverso"] }[t];
-    const r = {}; campos.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; });
-    if (t === "opcion") { r.porQueNo = r.porQueNo.map((x, i) => (i === r.correcta ? "" : x)); r.formato = "directo"; if (!txt(r.caso)) delete r.caso; }
+    const r = { fuente: o.fuente.trim() }; campos.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; });
+    if (t === "opcion") { r.porQueNo = r.porQueNo.map((x, i) => (i === r.correcta ? "" : x)); r.formato = FORMATOS.includes(o.formato) ? o.formato : "directo"; if (!txt(r.caso)) delete r.caso; }
     return r;
   }
   function comoArreglo(v) {
@@ -134,12 +164,12 @@ const Generador = (() => {
       try {
         const resp = await sample.json(armarPrompt(lote), { modelTier: "quick" });
         const lista = comoArreglo(resp).slice(0, lote.length);
-        const validos = lista.filter(o => validar(o, t));
+        const temas = temasDelPrompt(lote);
+        const validos = lista.filter(o => validar(o, t, temas));
         descartados += lista.length - validos.length;
-        const permitidas = new Set(lote.includes("otra") ? subsDeAreas() : lote);
         validos.forEach((o, i) => {
-          const sub = permitidas.has(o.subarea) ? o.subarea : (lote[i] && lote[i] !== "otra" ? lote[i] : [...permitidas][0]);
           const limpio = limpiar(o, t);
+          const sub = limpio.fuente.split(".").slice(0, 2).join("."); // la subárea sale del tema
           const id = "g-" + sub + "-" + sello + "-" + k + "-" + i;
           if (t === "tarjetas") S().tarjetasExtra[id] = Object.assign({ id, subarea: sub, generado: true }, limpio);
           else S().generados.push(Object.assign({ id, area: areaDe(sub).id, subarea: sub, tipo: t, generado: true }, limpio));
@@ -154,7 +184,7 @@ const Generador = (() => {
       avance = nuevos.length; enPantalla();
     }
     ocupado = false;
-    let aviso = descartados && nuevos.length ? "Descarté " + descartados + " que no cumplían el formato." : null;
+    let aviso = descartados && nuevos.length ? "Descarté " + descartados + " que no cumplían el formato o no traían un tema válido de la guía." : null;
     if (fallo && nuevos.length) aviso = (aviso ? aviso + " " : "") + "Se generaron " + nuevos.length + " de " + todo.length + ". " + fallo;
     mensaje = nuevos.length
       ? { ok: true, txt: "Listo: " + nuevos.length + (nuevos.length === 1 ? " ejercicio nuevo" : " ejercicios nuevos") + " en tu banco." + (aviso ? " " + aviso : "") }

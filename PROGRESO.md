@@ -39,3 +39,12 @@ VERSIÓN 0 LISTA (Área 3 completa y revisada: el revisor ciego coincidió en 49
 - [x] README reescrito para Mac + iPhone.
 - [x] Probado: dos navegadores separados (uno con la dirección de red) combinan su progreso, sobreviven a una caída de red, la sesión abierta no se reinicia, con doble clic queda apagado y no hay errores de consola.
 - [ ] Probar en la Mac y el iPhone reales (te toca: el pegado de instalación y escanear el QR). En Windows + Android ya se puede probar: .env con tu IP.
+
+## Guía oficial como base de conocimiento
+
+- [x] F1. Leer la guía completa (75 páginas, por rangos).
+- [x] F2. Extraer data/guia.js y docs/GUIA-RESUMEN.md.
+- [x] F3. Auditar el banco ("fuente" en cada ejercicio) y docs/COBERTURA.md.
+- [x] F4. Completar el banco, ejemplos oficiales, tarjetas y revisión ciega.
+- [x] F5. Conectar el generador a la guía (prompt mínimo y "fuente" obligatoria).
+- [x] F6. Temas en el panel, validar.js, .dockerignore, pruebas, commit y push.

@@ -1,5 +1,5 @@
 // Áreas y subáreas del EGEL Plus ISOFT (143 reactivos disciplinares).
-// Los temas son inferidos (la guía no los publica); ver ESPECIFICACION.md.
+// Los temas de esta línea son el resumen viejo; los temas con id, origen y página están en data/guia.js.
 const TEMARIO = [
   { id: 3, nombre: "Desarrollo de sistemas de software", corto: "Desarrollo", reactivos: 49, color: "desarrollo",
     subareas: [

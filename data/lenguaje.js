@@ -1,4 +1,4 @@
-// Lenguaje y comunicación: estrategias y preguntas de redacción indirecta (no cuentan en el panel disciplinar).
+// Lenguaje y comunicación: estrategias, preguntas de redacción indirecta y los ejemplos oficiales de la guía (no cuentan en el panel disciplinar).
 const LENGUAJE = {
   estrategias: {
     lectura: [
@@ -59,3 +59,19 @@ const LENGUAJE = {
       porQueNo: ["\"Porque\" es causal (responde a la pregunta), no interrogativo.", "\"Porqué\" es un sustantivo (el porqué de algo) y va con artículo.", ""], concepto: "Por qué, porque y porqué" }
   ]
 };
+
+// Ejemplos oficiales de la guía (comprensión lectora y redacción indirecta), tomados de data/guia.js.
+// Si la guía no da la clave (multirreactivo de las pp. 42-43), la clave es nuestra y se avisa.
+if (typeof GUIA !== "undefined") {
+  for (const g of GUIA.ejemplosOficiales.filter(x => x.seccion !== "disciplinar")) {
+    const nuestra = g.respuestaGuia == null;
+    LENGUAJE.preguntas.push({
+      id: "lyc-" + g.id, area: 0, subarea: "LyC", tipo: "opcion", formato: g.formato, oficial: true, pagina: g.pagina,
+      claveInferida: nuestra || undefined,
+      caso: g.lectura ? GUIA.lecturas[g.lectura].titulo + "\n\n" + GUIA.lecturas[g.lectura].texto : undefined,
+      enunciado: g.enunciado, opciones: g.opciones, correcta: nuestra ? g.claveInferida : g.respuestaGuia,
+      explicacion: g.justificacion, porQueNo: g.porQueNo,
+      concepto: (g.seccion === "comprension" ? "Comprensión lectora: " : "Redacción indirecta: ") + g.tema
+    });
+  }
+}
