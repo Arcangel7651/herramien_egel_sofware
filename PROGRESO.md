@@ -1,0 +1,11 @@
+# Progreso EGEL Quest
+
+- [x] 1. Base y diseño
+- [ ] 2. Área 3 Desarrollo (49 ejercicios + revisión)
+- [ ] 3. Áreas 2, 1 y 4 (33, 31, 30 + revisión)
+- [ ] 4. Tarjetas tipo Anki (70 + Repaso exprés)
+- [ ] 5. Simulacro relámpago y gamificación
+- [ ] 6. Generador con Claude
+- [ ] 7. Extras (hoja de repaso, Lenguaje y comunicación, bienvenida, aviso 22:00)
+- [ ] 8. Docker y README
+- [ ] 9. Revisión final
