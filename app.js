@@ -77,8 +77,10 @@ const App = (() => {
 
   // ---------- UI comunes ----------
   function toast(msg, ms = 2600) {
+    let box = document.getElementById("toasts");
+    if (!box) { box = h("div", { id: "toasts", class: "toasts", "aria-live": "polite" }); document.body.appendChild(box); }
     const t = h("div", { class: "toast", role: "status" }, msg);
-    document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+    box.appendChild(t); setTimeout(() => t.remove(), ms);
   }
   function head(titulo, atras) {
     return h("div", { class: "screen-head" },
@@ -106,7 +108,8 @@ const App = (() => {
     root.appendChild(h("section", { class: "card mission" },
       h("h2", {}, "Siguiente misión"),
       h("p", { class: "soft" }, m ? "10 ejercicios de tus tipos favoritos en " + m.id + " " + m.nombre + ", donde más puedes subir." : "Aún no hay ejercicios cargados."),
-      h("button", { class: "btn primary block", type: "button", disabled: !m, onclick: iniciarMision }, icon("flag"), "Empezar misión")));
+      h("button", { class: "btn primary block", type: "button", disabled: !m, onclick: iniciarMision }, icon("flag"), "Empezar misión"),
+      extraScreens.simulacro ? h("a", { class: "btn block", href: "#simulacro" }, icon("timer"), "Simulacro relámpago (30 preguntas)") : null));
     if (typeof Game !== "undefined") Game.termometro(root);
     // Practicar por tipo
     root.appendChild(h("div", { class: "section-title" }, h("h2", {}, "Practicar por tipo"), h("span", { class: "soft small" }, "La estrella marca tus favoritos")));

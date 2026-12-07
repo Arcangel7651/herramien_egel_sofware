@@ -26,3 +26,9 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - "Bien": la primera vez la tarjeta va al final del mazo; si vuelve a salir y se califica Bien o Fácil, se retira por hoy. "Otra vez" o "Difícil" la marcan para siempre como candidata del Repaso exprés.
 - Pendientes de un mazo = tarjetas no retiradas hoy. El Repaso exprés ignora las retiradas (pensado para el martes).
 - Revisor ciego de tarjetas: 65/70; se corrigieron 5 (trazabilidad hacia atrás, tácticas de desempeño, fórmulas de V(G), Manifiesto Ágil completo y rol del Scrum Master).
+## Fase 5
+- XP: 10 por acierto en cualquier práctica (también en el simulacro), +5 desde el 3.er acierto seguido, +10 extra si el ejercicio estaba en Mis errores, 2 por tarjeta calificada y 10 por terminar un mazo. Nunca se restan puntos.
+- "Hola mundo" se otorga al terminar la primera sesión de práctica de cualquier tipo (misión, a la medida, por tipo o errores), no solo con el botón Siguiente misión, para no esconderlo.
+- Confeti al subir de nivel y al dominar una subárea (80%), una sola vez por subárea.
+- Simulacro: 30 de opción múltiple repartidas por residuo mayor (Desarrollo 10, Diseño 7, Análisis 7, Gestión 6); sin retroalimentación hasta el final, como en el examen; cronómetro que cuenta hacia arriba, sin límite. Resultados por área y por subárea; los errores pasan a Mis errores.
+- El termómetro vive en el inicio junto con nivel, logros y racha.
