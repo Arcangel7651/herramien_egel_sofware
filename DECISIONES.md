@@ -21,3 +21,8 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - Mezcla por área: Área 2 = 24 opción, 3 ordenar, 3 relacionar, 3 error; Área 1 = 23, 2, 3, 3; Área 4 = 22, 3, 3, 2. Banco total 143 (103 de opción múltiple, 100% con caso; letra correcta 33/33/34%).
 - Revisores ciegos: Área 2 33/33, Área 1 31/31, Área 4 30/30. Se corrigieron: llaves de 2.2-016, explicaciones de 2.1-007 y 2.2-011, nota de ISO/IEC 25010:2023 en 1.1-008, enunciado de 1.3-008 y el caso de 4.1-005 (el texto regalaba la respuesta).
 - Completamiento y ordenamiento quedaron en 13% y 8% de la opción múltiple (la meta era ~15%): preferí no forzar más reactivos de ordenamiento para no perder claridad.
+## Fase 4
+- Un mazo por área (4) más "Repaso exprés". Las tarjetas creadas a partir de errores entran al mazo de su área con la etiqueta "De tus errores"; el frente es "¿Qué recuerdas de: <concepto>?" y el reverso es la explicación del ejercicio.
+- "Bien": la primera vez la tarjeta va al final del mazo; si vuelve a salir y se califica Bien o Fácil, se retira por hoy. "Otra vez" o "Difícil" la marcan para siempre como candidata del Repaso exprés.
+- Pendientes de un mazo = tarjetas no retiradas hoy. El Repaso exprés ignora las retiradas (pensado para el martes).
+- Revisor ciego de tarjetas: 65/70; se corrigieron 5 (trazabilidad hacia atrás, tácticas de desempeño, fórmulas de V(G), Manifiesto Ágil completo y rol del Scrum Master).

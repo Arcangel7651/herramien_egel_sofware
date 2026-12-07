@@ -322,3 +322,5 @@ table.res td.r, table.res th.r { text-align: right; }
   .print-page:last-child { break-after: auto; }
 }
 .match p svg, .match .small svg { width: 16px; height: 16px; vertical-align: -3px; }
+.face .tag { align-self: flex-start; }
+.face .front-echo { font-size: .9rem; color: var(--text-soft); }
