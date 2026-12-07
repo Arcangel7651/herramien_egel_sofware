@@ -117,8 +117,9 @@ const Game = (() => {
     })(t0);
   }
 
-  // ---------- Simulacro relámpago ----------
-  const N_SIM = 30;
+  // ---------- Simulacro: 30 (relámpago), 72 (medio examen) o 143 (como el examen disciplinar) ----------
+  const TAMANOS = [[30, "Relámpago"], [72, "Medio examen"], [143, "Completo"]];
+  let N_SIM = 30;
   // Proporcional a los reactivos de cada subárea (residuo mayor), como el examen real.
   function repartoSub() {
     const r = TEMARIO.flatMap(a => a.subareas.map(s => ({ a, s })));
@@ -133,12 +134,22 @@ const Game = (() => {
     return TEMARIO.map(a => ({ area: a, n: r.filter(x => x.a === a).reduce((t, x) => t + x.n, 0) }));
   }
   function pantallaSimulacro(root) {
-    root.appendChild(App.head("Simulacro relámpago", "#mas"));
+    root.appendChild(App.head("Simulacro", "#mas"));
     const rep = reparto();
+    const minutos = Math.round(N_SIM * 270 / 143);
+    const tam = h("div", { class: "seg" }, TAMANOS.map(([n, nombre]) => {
+      const r = h("input", { type: "radio", name: "tam-sim", value: String(n) });
+      r.checked = n === N_SIM;
+      r.addEventListener("change", () => { N_SIM = n; App.render(); });
+      return h("label", {}, r, nombre + " · " + n);
+    }));
     root.appendChild(h("section", { class: "card" },
-      h("p", {}, "30 preguntas de opción múltiple en la proporción real del examen por subárea, repartidas entre los temas de la guía, con cronómetro visible. Las respuestas se revisan al final, como en el examen."),
+      h("fieldset", { style: "border:0;padding:0;margin:0 0 12px" }, h("legend", { class: "small soft" }, "Tamaño"), tam),
+      h("p", {}, N_SIM + " preguntas de opción múltiple en la proporción real del examen por subárea, repartidas entre los temas de la guía, con cronómetro visible. Las respuestas se revisan al final, como en el examen."),
+      h("p", { class: "small" }, h("strong", {}, "Tiempo de referencia: unos " + (minutos >= 60 ? Math.floor(minutos / 60) + " h " + (minutos % 60 ? (minutos % 60) + " min" : "") : minutos + " min")),
+        " (el examen da 4 h 30 min para 143 reactivos)."),
       h("ul", { class: "list" }, rep.map(x => h("li", { class: "row a" + x.area.id, style: "flex-direction:row;justify-content:space-between" }, h("span", {}, x.area.id + " " + x.area.corto), h("strong", { class: "num" }, x.n + " preguntas")))),
-      h("p", { class: "soft small" }, "Referencia: en el examen real hay unos 4.5 horas para 143 reactivos disciplinares, poco menos de 2 minutos por reactivo. Aquí el cronómetro solo informa; no hay límite."),
+      h("p", { class: "soft small" }, "Aquí el cronómetro solo informa; no hay límite. El completo sirve para medir tu ritmo y tu resistencia."),
       h("p", { class: "soft small" }, "Lo que falles pasa a Mis errores."),
       h("button", { class: "btn primary block", type: "button", onclick: iniciarSimulacro }, icon("timer"), "Empezar simulacro")));
   }
@@ -147,7 +158,7 @@ const Game = (() => {
     for (const { s, n } of repartoSub()) {
       if (n) cola.push(...App.armarCola({ subareas: [s.id], tipos: ["opcion"], cantidad: n, orden: "mezclado", priorizar: false }));
     }
-    App.iniciarSesion({ tipo: "simulacro", titulo: "Simulacro relámpago", cola: barajar(cola).map(c => ({ id: c.id })), feedback: false });
+    App.iniciarSesion({ tipo: "simulacro", titulo: "Simulacro de " + N_SIM + " preguntas", cola: barajar(cola).map(c => ({ id: c.id })), feedback: false });
   }
   App.registrarPantalla("simulacro", { render: pantallaSimulacro });
 

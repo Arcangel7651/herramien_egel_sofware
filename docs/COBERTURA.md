@@ -11,21 +11,21 @@ Generado con `node scripts/cobertura.js` a partir de data/guia.js, data/area1-4.
 
 | Subárea | Reactivos | Temas (de la guía) | Ejercicios tras la auditoría | Ejercicios ahora | Oficiales |
 |---|---|---|---|---|---|
-| 1.1 | 12 | 8 (3) | 12 | 25 | 1 |
-| 1.2 | 9 | 7 (5) | 9 | 22 | 0 |
+| 1.1 | 12 | 8 (3) | 12 | 26 | 1 |
+| 1.2 | 9 | 7 (5) | 9 | 23 | 0 |
 | 1.3 | 10 | 6 (0) | 10 | 18 | 0 |
-| 2.1 | 10 | 7 (3) | 10 | 26 | 0 |
-| 2.2 | 16 | 9 (6) | 16 | 29 | 0 |
+| 2.1 | 10 | 7 (3) | 10 | 28 | 0 |
+| 2.2 | 16 | 9 (6) | 16 | 34 | 0 |
 | 2.3 | 7 | 8 (3) | 6 | 24 | 0 |
-| 3.1 | 10 | 8 (2) | 10 | 26 | 1 |
-| 3.2 | 10 | 7 (3) | 10 | 21 | 0 |
-| 3.3 | 10 | 8 (4) | 10 | 25 | 0 |
-| 3.4 | 9 | 8 (5) | 8 | 25 | 1 |
-| 3.5 | 10 | 6 (4) | 10 | 18 | 0 |
-| 4.1 | 8 | 9 (4) | 8 | 27 | 0 |
-| 4.2 | 10 | 7 (3) | 10 | 22 | 0 |
-| 4.3 | 12 | 8 (2) | 12 | 25 | 1 |
-| **Total** | 143 | 106 (47) | 141 | 333 | 4 |
+| 3.1 | 10 | 8 (2) | 10 | 27 | 1 |
+| 3.2 | 10 | 7 (3) | 10 | 22 | 0 |
+| 3.3 | 10 | 8 (4) | 10 | 27 | 0 |
+| 3.4 | 9 | 8 (5) | 8 | 27 | 1 |
+| 3.5 | 10 | 6 (4) | 10 | 19 | 0 |
+| 4.1 | 8 | 9 (4) | 8 | 31 | 0 |
+| 4.2 | 10 | 7 (3) | 10 | 24 | 0 |
+| 4.3 | 12 | 8 (2) | 12 | 27 | 1 |
+| **Total** | 143 | 106 (47) | 141 | 357 | 4 |
 
 ## Detalle por tema
 
@@ -39,7 +39,7 @@ Generado con `node scripts/cobertura.js` a partir de data/guia.js, data/area1-4.
 | 1.1.d Requerimientos funcionales y no funcionales | inferido | 1 | 3 | 3 | 1 |
 | 1.1.e Requerimientos de usuario y de sistema | inferido | 1 | 2 | 3 | 1 |
 | 1.1.f Requerimientos de dominio | inferido | 1 | 1 | 3 | 1 |
-| 1.1.g Características de calidad del modelo ISO/IEC 25010 (SQuaRE) | inferido | 1 | 3 | 3 | 2 |
+| 1.1.g Características de calidad del modelo ISO/IEC 25010 (SQuaRE) | inferido | 1 | 3 | 4 | 2 |
 | 1.1.h No funcionales de producto, organizacionales y externos | inferido | 1 | 0 | 3 | 2 |
 
 Todos los temas tienen al menos un ejercicio.
@@ -50,7 +50,7 @@ Todos los temas tienen al menos un ejercicio.
 |---|---|---|---|---|---|
 | 1.2.a Técnicas de obtención de requerimientos (entrevista, observación, talleres) | guía, p. 14 | 2 | 4 | 4 | 2 |
 | 1.2.b Dimensionamiento de requerimientos (tamaño y esfuerzo) | guía, p. 14 | 2 | 0 | 3 | 1 |
-| 1.2.c Priorización de requerimientos (MoSCoW, Kano y otros métodos) | guía, p. 14 | 2 | 3 | 3 | 1 |
+| 1.2.c Priorización de requerimientos (MoSCoW, Kano y otros métodos) | guía, p. 14 | 2 | 3 | 4 | 1 |
 | 1.2.d Validación: completitud, correctitud y factibilidad | guía, p. 14 | 2 | 1 | 3 | 2 |
 | 1.2.e Administración de requerimientos y gestión de riesgos | guía, p. 14 | 2 | 0 | 3 | 1 |
 | 1.2.f Proceso de ingeniería de requerimientos y negociación | inferido | 1 | 1 | 3 | 1 |
@@ -76,9 +76,9 @@ Todos los temas tienen al menos un ejercicio.
 | Tema | Origen | Mínimo | Tras la auditoría | Ahora | Tarjetas |
 |---|---|---|---|---|---|
 | 2.1.a Requerimientos arquitectónicos de usuario y de restricciones | guía, p. 14 | 2 | 0 | 3 | 1 |
-| 2.1.b Requerimientos arquitectónicos de atributos de calidad y sus tácticas | guía, p. 14 | 2 | 1 | 3 | 1 |
+| 2.1.b Requerimientos arquitectónicos de atributos de calidad y sus tácticas | guía, p. 14 | 2 | 1 | 4 | 1 |
 | 2.1.c Métodos de diseño arquitectónico (por ejemplo, ADD) | guía, p. 14 | 2 | 0 | 3 | 1 |
-| 2.1.d Estilos y patrones arquitectónicos (capas, MVC, microservicios, eventos, tuberías y filtros) | inferido | 1 | 8 | 8 | 4 |
+| 2.1.d Estilos y patrones arquitectónicos (capas, MVC, microservicios, eventos, tuberías y filtros) | inferido | 1 | 8 | 9 | 4 |
 | 2.1.e Modelo de vistas 4+1 | inferido | 1 | 1 | 3 | 1 |
 | 2.1.f Documentación de arquitecturas (vistas, modelo C4) | inferido | 1 | 0 | 3 | 1 |
 | 2.1.g Evaluación de arquitecturas con ATAM | inferido | 1 | 0 | 3 | 1 |
@@ -91,11 +91,11 @@ Todos los temas tienen al menos un ejercicio.
 |---|---|---|---|---|---|
 | 2.2.a Principios fundamentales de diseño: cohesión y acoplamiento | guía, p. 14 | 2 | 2 | 3 | 1 |
 | 2.2.b Diseño de módulos y componentes (interfaces provistas y requeridas) | guía, p. 14 | 2 | 0 | 3 | 1 |
-| 2.2.c Patrones de diseño | guía, p. 14 | 2 | 4 | 4 | 3 |
-| 2.2.d Principios SOLID | inferido | 1 | 4 | 4 | 1 |
+| 2.2.c Patrones de diseño | guía, p. 14 | 2 | 4 | 6 | 3 |
+| 2.2.d Principios SOLID | inferido | 1 | 4 | 5 | 1 |
 | 2.2.e Diagramas UML de clases y de secuencia | inferido | 1 | 2 | 3 | 1 |
-| 2.2.f Notaciones y métodos para el modelado de datos (E-R y modelo relacional) | guía, p. 14 | 2 | 1 | 3 | 1 |
-| 2.2.g Normalización | inferido | 1 | 3 | 3 | 1 |
+| 2.2.f Notaciones y métodos para el modelado de datos (E-R y modelo relacional) | guía, p. 14 | 2 | 1 | 4 | 1 |
+| 2.2.g Normalización | inferido | 1 | 3 | 4 | 1 |
 | 2.2.h Modelado de datos no relacional | guía, p. 14 | 2 | 0 | 3 | 1 |
 | 2.2.i Fragmentación y replicación de bases de datos centralizadas y distribuidas | guía, p. 14 | 2 | 0 | 3 | 1 |
 
@@ -120,7 +120,7 @@ Todos los temas tienen al menos un ejercicio.
 
 | Tema | Origen | Mínimo | Tras la auditoría | Ahora | Tarjetas |
 |---|---|---|---|---|---|
-| 3.1.a Elegir el lenguaje de programación según el problema | guía, p. 40 | 2 | 2 | 3 | 2 |
+| 3.1.a Elegir el lenguaje de programación según el problema | guía, p. 40 | 2 | 2 | 4 | 2 |
 | 3.1.b Datos primitivos y estructurados: alcance y accesibilidad | guía, p. 15 | 2 | 0 | 3 | 1 |
 | 3.1.c Tipado estático, dinámico y fuerte | inferido | 1 | 1 | 3 | 2 |
 | 3.1.d Compilación, interpretación y máquinas virtuales | inferido | 1 | 5 | 5 | 1 |
@@ -137,7 +137,7 @@ Todos los temas tienen al menos un ejercicio.
 |---|---|---|---|---|---|
 | 3.2.a Paradigmas representativos (imperativo, declarativo, orientado a objetos, funcional, lógico) | guía, p. 15 | 2 | 1 | 3 | 1 |
 | 3.2.b Paradigma lógico (hechos, reglas y consultas) | guía, p. 15 | 2 | 1 | 3 | 1 |
-| 3.2.c Paradigma funcional (funciones puras, orden superior, recursión) | guía, p. 15 | 2 | 3 | 3 | 2 |
+| 3.2.c Paradigma funcional (funciones puras, orden superior, recursión) | guía, p. 15 | 2 | 3 | 4 | 2 |
 | 3.2.d Programación orientada a objetos | inferido | 1 | 2 | 3 | 1 |
 | 3.2.e Programación orientada a eventos | inferido | 1 | 2 | 3 | 1 |
 | 3.2.f Programación concurrente | inferido | 1 | 1 | 3 | 1 |
@@ -153,8 +153,8 @@ Todos los temas tienen al menos un ejercicio.
 | 3.3.b Elegir herramientas de desarrollo por sus ventajas y desventajas | guía, p. 15 | 2 | 0 | 3 | 1 |
 | 3.3.c Documentación de pruebas del sistema | guía, p. 15 | 2 | 0 | 3 | 1 |
 | 3.3.d Herramientas de validación del código fuente (análisis estático, pruebas unitarias, cobertura) | guía, p. 15 | 2 | 2 | 3 | 2 |
-| 3.3.e Control de versiones con Git | inferido | 1 | 4 | 4 | 2 |
-| 3.3.f Integración y entrega continuas (CI/CD) | inferido | 1 | 2 | 3 | 1 |
+| 3.3.e Control de versiones con Git | inferido | 1 | 4 | 5 | 2 |
+| 3.3.f Integración y entrega continuas (CI/CD) | inferido | 1 | 2 | 4 | 1 |
 | 3.3.g Contenedores | inferido | 1 | 1 | 3 | 1 |
 | 3.3.h Listas de verificación para construir código | inferido | 1 | 0 | 3 | 1 |
 
@@ -164,13 +164,13 @@ Todos los temas tienen al menos un ejercicio.
 
 | Tema | Origen | Mínimo | Tras la auditoría | Ahora | Tarjetas |
 |---|---|---|---|---|---|
-| 3.4.a Lenguaje estructurado de consulta (SQL) en bases de datos relacionales | guía, p. 15 | 2 | 2 | 4 | 1 |
+| 3.4.a Lenguaje estructurado de consulta (SQL) en bases de datos relacionales | guía, p. 15 | 2 | 2 | 5 | 1 |
 | 3.4.b Enfoques de replicación en bases de datos distribuidas | guía, p. 15 | 2 | 1 | 3 | 1 |
 | 3.4.c Fragmentación en bases de datos distribuidas | guía, p. 15 | 2 | 1 | 3 | 1 |
 | 3.4.d Datos estructurados, semiestructurados y no estructurados | guía, p. 15 | 2 | 0 | 3 | 1 |
 | 3.4.e Lenguajes de consulta de bases de datos no relacionales | guía, p. 15 | 2 | 0 | 3 | 1 |
 | 3.4.f Modelos NoSQL y consistencia (CAP, BASE) | inferido | 1 | 1 | 3 | 4 |
-| 3.4.g Transacciones y propiedades ACID | inferido | 1 | 2 | 3 | 1 |
+| 3.4.g Transacciones y propiedades ACID | inferido | 1 | 2 | 4 | 1 |
 | 3.4.h Índices y vistas | inferido | 1 | 1 | 3 | 1 |
 
 Todos los temas tienen al menos un ejercicio.
@@ -182,7 +182,7 @@ Todos los temas tienen al menos un ejercicio.
 | 3.5.a Implementación de software web o de escritorio | guía, p. 15 | 2 | 2 | 3 | 1 |
 | 3.5.b Aplicaciones móviles (nativas, híbridas, multiplataforma, PWA) | guía, p. 15 | 2 | 3 | 3 | 1 |
 | 3.5.c Aplicaciones embebidas | guía, p. 15 | 2 | 1 | 3 | 1 |
-| 3.5.d Cómputo en la nube (IaaS, PaaS, SaaS) | inferido | 1 | 3 | 3 | 1 |
+| 3.5.d Cómputo en la nube (IaaS, PaaS, SaaS) | inferido | 1 | 3 | 4 | 1 |
 | 3.5.e Despliegue del software | guía, p. 12 | 2 | 0 | 3 | 1 |
 | 3.5.f Frameworks y bibliotecas de desarrollo | inferido | 1 | 1 | 3 | 1 |
 
@@ -195,9 +195,9 @@ Todos los temas tienen al menos un ejercicio.
 | 4.1.a Estimaciones del proyecto (tamaño, esfuerzo y duración) | guía, p. 15 | 2 | 2 | 3 | 1 |
 | 4.1.b Estimación de costos con COCOMO | inferido | 1 | 0 | 3 | 1 |
 | 4.1.c Puntos de función | inferido | 1 | 0 | 3 | 1 |
-| 4.1.d Programación del proyecto: ruta crítica y holguras | inferido | 1 | 1 | 3 | 1 |
-| 4.1.e Control con valor ganado (CPI, SPI) | inferido | 1 | 2 | 3 | 1 |
-| 4.1.f Tipos de riesgos del proyecto y respuestas | guía, p. 15 | 2 | 2 | 3 | 1 |
+| 4.1.d Programación del proyecto: ruta crítica y holguras | inferido | 1 | 1 | 5 | 1 |
+| 4.1.e Control con valor ganado (CPI, SPI) | inferido | 1 | 2 | 4 | 1 |
+| 4.1.f Tipos de riesgos del proyecto y respuestas | guía, p. 15 | 2 | 2 | 4 | 1 |
 | 4.1.g Análisis de viabilidad técnica | guía, p. 15 | 2 | 0 | 3 | 1 |
 | 4.1.h Gestión de recursos humanos del proyecto | guía, p. 11 | 2 | 1 | 3 | 1 |
 | 4.1.i Estimación ágil (puntos de historia, planning poker) | inferido | 1 | 0 | 3 | 1 |
@@ -208,12 +208,12 @@ Todos los temas tienen al menos un ejercicio.
 
 | Tema | Origen | Mínimo | Tras la auditoría | Ahora | Tarjetas |
 |---|---|---|---|---|---|
-| 4.2.a Métodos y estándares de calidad del proceso y del producto (CMMI, ISO, SQA) | guía, p. 15 | 2 | 1 | 3 | 3 |
+| 4.2.a Métodos y estándares de calidad del proceso y del producto (CMMI, ISO, SQA) | guía, p. 15 | 2 | 1 | 4 | 3 |
 | 4.2.b Modelos de calidad por nivel de proceso, de producto y de uso | guía, p. 45 | 2 | 0 | 3 | 1 |
 | 4.2.c Métricas de software | guía, p. 15 | 2 | 1 | 3 | 1 |
 | 4.2.d Verificación y validación | inferido | 1 | 1 | 3 | 1 |
 | 4.2.e Niveles y tipos de prueba | inferido | 1 | 4 | 4 | 1 |
-| 4.2.f Técnicas de caja negra y caja blanca | inferido | 1 | 3 | 3 | 1 |
+| 4.2.f Técnicas de caja negra y caja blanca | inferido | 1 | 3 | 4 | 1 |
 | 4.2.g Documentación técnica del software | inferido | 1 | 0 | 3 | 1 |
 
 Todos los temas tienen al menos un ejercicio.
@@ -224,7 +224,7 @@ Todos los temas tienen al menos un ejercicio.
 |---|---|---|---|---|---|
 | 4.3.a Marco de trabajo tradicional: orden de sus fases | guía, p. 41 | 2 | 1 | 3 | 1 |
 | 4.3.b Elegir la metodología según el contexto del proyecto | guía, p. 41 | 2 | 1 | 3 | 1 |
-| 4.3.c Scrum: roles, eventos y artefactos | inferido | 1 | 4 | 4 | 2 |
+| 4.3.c Scrum: roles, eventos y artefactos | inferido | 1 | 4 | 6 | 2 |
 | 4.3.d Programación extrema (XP) | inferido | 1 | 1 | 3 | 1 |
 | 4.3.e Proceso Unificado (RUP) | inferido | 1 | 1 | 3 | 1 |
 | 4.3.f Modelos incremental, en espiral y de prototipos | inferido | 1 | 3 | 3 | 1 |

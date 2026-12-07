@@ -62,13 +62,31 @@ const Extras = (() => {
 
   // ---------- Lenguaje y comunicación ----------
   function porId(id) { return typeof LENGUAJE !== "undefined" ? LENGUAJE.preguntas.find(p => p.id === id) || null : null; }
+  const seccion = (p) => (/^Comprensión lectora/.test(p.concepto || "") ? "comprension" : "redaccion");
+  const deSeccion = (s) => LENGUAJE.preguntas.filter(p => s === "todas" || seccion(p) === s);
+  // Baraja por bloques: cada lectura (mismo grupo o mismo texto) es un bloque que conserva su orden.
+  function practicar(s) {
+    const bloques = new Map();
+    for (const p of deSeccion(s)) {
+      const k = p.grupo || (p.caso && seccion(p) === "comprension" ? p.caso : p.id);
+      if (!bloques.has(k)) bloques.set(k, []);
+      bloques.get(k).push(p);
+    }
+    const cola = barajar([...bloques.values()]).flat().map(p => ({ id: p.id }));
+    const titulo = { todas: "Lenguaje y comunicación", comprension: "Comprensión lectora", redaccion: "Redacción indirecta" }[s];
+    App.iniciarSesion({ tipo: "practica", titulo, cola });
+  }
   function pantallaLenguaje(root) {
     root.appendChild(App.head("Lenguaje y comunicación", "#mas"));
     if (typeof LENGUAJE === "undefined") return;
     root.appendChild(h("section", { class: "card" },
       h("p", {}, "60 reactivos: 30 de comprensión lectora y 30 de redacción indirecta. No piden definir reglas: piden elegir el texto o enunciado correcto."),
-      h("button", { class: "btn primary block", type: "button", onclick: () => App.iniciarSesion({ tipo: "practica", titulo: "Lenguaje y comunicación", cola: barajar(LENGUAJE.preguntas.map(p => ({ id: p.id }))) }) },
-        icon("play"), "Practicar " + LENGUAJE.preguntas.length + " preguntas"),
+      h("button", { class: "btn primary block", type: "button", onclick: () => practicar("todas") },
+        icon("play"), "Practicar todas (" + LENGUAJE.preguntas.length + ")"),
+      h("div", { class: "grid2", style: "margin-top:8px" },
+        h("button", { class: "btn", type: "button", onclick: () => practicar("comprension") }, "Comprensión lectora (" + deSeccion("comprension").length + ")"),
+        h("button", { class: "btn", type: "button", onclick: () => practicar("redaccion") }, "Redacción indirecta (" + deSeccion("redaccion").length + ")")),
+      h("p", { class: "soft small" }, "Las preguntas de una misma lectura salen seguidas, como en el examen."),
       h("p", { class: "soft small" }, "Incluye los " + LENGUAJE.preguntas.filter(p => p.oficial).length + " ejemplos de la guía oficial: lectura y redacción.")));
     const lista = (t, xs) => h("section", { class: "card" }, h("h2", {}, t), h("ul", { style: "margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px" }, xs.map(x => h("li", {}, x))));
     root.appendChild(lista("Comprensión lectora", LENGUAJE.estrategias.lectura));

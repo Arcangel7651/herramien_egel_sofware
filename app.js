@@ -110,7 +110,7 @@ const App = (() => {
       h("h2", {}, "Siguiente misión"),
       h("p", { class: "soft" }, m ? "10 ejercicios de tus tipos favoritos en " + m.id + " " + m.nombre + ", donde más puedes subir, repartidos entre sus temas (primero los que no has practicado)." : "Aún no hay ejercicios cargados."),
       h("button", { class: "btn primary block", type: "button", disabled: !m, onclick: iniciarMision }, icon("flag"), "Empezar misión"),
-      extraScreens.simulacro ? h("a", { class: "btn block", href: "#simulacro" }, icon("timer"), "Simulacro relámpago (30 preguntas)") : null));
+      extraScreens.simulacro ? h("a", { class: "btn block", href: "#simulacro" }, icon("timer"), "Simulacro (30, 72 o 143 preguntas)") : null));
     if (typeof Game !== "undefined") Game.termometro(root);
     // Practicar por tipo
     root.appendChild(h("div", { class: "section-title" }, h("h2", {}, "Practicar por tipo"), h("span", { class: "soft small" }, "La estrella marca tus favoritos")));
@@ -214,7 +214,8 @@ const App = (() => {
   // ---------- Selección de ejercicios ----------
   // Devuelve elementos de cola {id, modo}. tipos puede incluir "recuerda" (opcion con opciones ocultas).
   // temas: ids de data/guia.js; vacío = todos los temas de las subáreas elegidas.
-  function armarCola({ subareas, tipos, temas = [], filtro = "todas", orden = "mezclado", cantidad = 10, priorizar = true }) {
+  // dificultad: "todas", "2" (medias y difíciles) o "3" (solo difíciles); origen: "todos" o "guia" (temas que cita la guía).
+  function armarCola({ subareas, tipos, temas = [], filtro = "todas", orden = "mezclado", cantidad = 10, priorizar = true, dificultad = "todas", origen = "todos" }) {
     const subs = new Set(subareas);
     const tem = new Set(temas || []);
     const quiereOpcion = tipos.includes("opcion"), quiereRec = tipos.includes("recuerda");
@@ -222,12 +223,25 @@ const App = (() => {
     if (filtro === "novistas") pool = pool.filter(e => !S().resp[e.id]);
     if (filtro === "errores") pool = pool.filter(e => S().errores[e.id]);
     if (filtro === "temasnuevos") { const h = temasPracticados(); pool = pool.filter(e => e.fuente && !h.has(e.fuente)); }
+    if (dificultad !== "todas") pool = pool.filter(e => (e.dificultad || 2) >= Number(dificultad));
+    if (origen === "guia") pool = pool.filter(e => { const t = typeof GUIA !== "undefined" && e.fuente ? GUIA.tema(e.fuente) : null; return t && t.origen === "guia"; });
     pool = repartirPorTema(barajar(pool), priorizar);
     if (cantidad !== "todas") pool = pool.slice(0, Number(cantidad));
     if (orden === "subarea") pool.sort((x, y) => x.subarea.localeCompare(y.subarea, undefined, { numeric: true }));
+    pool = juntarGrupos(pool);
     return pool.map(e => ({ id: e.id, modo: e.tipo === "opcion" && quiereRec && (!quiereOpcion || Math.random() < 0.5) ? "recuerda" : undefined }));
   }
   function peso(e) { const r = S().resp[e.id]; if (!r) return 0; return r.ult ? 2 : 1; }
+  // Las preguntas de un mismo caso (multirreactivo, campo "grupo") que entren a la sesión van seguidas y en orden.
+  function juntarGrupos(lista) {
+    const vistos = new Set(), out = [];
+    for (const e of lista) {
+      if (vistos.has(e.id)) continue;
+      const del = e.grupo ? lista.filter(x => x.grupo === e.grupo) : [e];
+      del.sort((x, y) => x.id.localeCompare(y.id, undefined, { numeric: true })).forEach(x => { vistos.add(x.id); out.push(x); });
+    }
+    return out;
+  }
   // Temas con al menos un ejercicio respondido.
   function temasPracticados() { return new Set(banco().filter(e => e.fuente && S().resp[e.id]).map(e => e.fuente)); }
   // Orden que cubre muchos temas: una ronda por tema antes de repetir (empezando por los temas sin practicar).
@@ -328,6 +342,7 @@ const App = (() => {
       h("span", { class: "tag" }, nombreTipo(item.modo === "recuerda" ? "recuerda" : ej.tipo)),
       item.repaso ? h("span", { class: "tag" }, "Repaso") : null,
       ej.generado ? h("span", { class: "tag ai" }, icon("sparkle"), "Generado por IA") : null,
+      ej.grupo ? h("span", { class: "tag" }, "Caso con varias preguntas") : null,
       ej.oficial ? h("span", { class: "tag oficial" }, icon("book"), "Ejemplo de la guía oficial" + (ej.pagina ? " (p. " + ej.pagina + ")" : "")) : null));
     const cuerpo = h("div", { class: "stack" });
     card.appendChild(cuerpo);
@@ -398,6 +413,7 @@ const App = (() => {
       subareas: new Set(ult.subareas || TEMARIO.flatMap(a => a.subareas.map(s => s.id))),
       tipos: new Set(ult.tipos || (favs.length ? favs : ["opcion"])),
       temas: new Set(ult.temas || []),
+      dificultad: ult.dificultad || "todas", origen: ult.origen || "todos",
       cantidad: ult.cantidad || "10", orden: ult.orden || "subarea", filtro: ult.filtro || "todas"
     };
     if (params.sub) { sel.subareas = new Set([params.sub]); sel.temas = new Set(); }
@@ -519,6 +535,8 @@ const App = (() => {
       fsCant,
       seg("orden", "Orden", [["subarea", "Por subárea"], ["mezclado", "Mezclado"]], "orden"),
       seg("filtro", "Filtro", [["todas", "Todas"], ["novistas", "No vistas"], ["errores", "Solo errores"], ["temasnuevos", "Temas sin practicar"]], "filtro"),
+      seg("dificultad", "Dificultad", [["todas", "Todas"], ["2", "Medias y difíciles"], ["3", "Solo difíciles"]], "dificultad"),
+      seg("origen", "Origen del tema", [["todos", "Todos"], ["guia", "Solo los que cita la guía"]], "origen"),
       h("div", { class: "card" }, info, btn, btnGen)]);
     root.appendChild(form);
     // Atajo arriba: empezar sin bajar
@@ -545,7 +563,7 @@ const App = (() => {
       const pedidos = sel.cantidad === "todas" ? null : Number(sel.cantidad);
       return { hay, pedidos, faltan: pedidos && hay < pedidos ? pedidos - hay : 0 };
     }
-    function combinacion() { return { subareas: [...sel.subareas], tipos: [...sel.tipos], temas: [...sel.temas], cantidad: sel.cantidad, orden: sel.orden, filtro: sel.filtro }; }
+    function combinacion() { return { subareas: [...sel.subareas], tipos: [...sel.tipos], temas: [...sel.temas], cantidad: sel.cantidad, orden: sel.orden, filtro: sel.filtro, dificultad: sel.dificultad, origen: sel.origen }; }
     function empezar() {
       const comb = combinacion();
       S().ultimaCombinacion = comb; save();
@@ -589,7 +607,7 @@ const App = (() => {
     if (typeof Sync !== "undefined") Sync.tarjetaQR(root);
     const enlaces = h("section", { class: "card stack" }, h("h2", {}, "Herramientas"));
     const add = (href, ic, txt, desc) => enlaces.appendChild(h("a", { class: "btn block", href, style: "justify-content:flex-start;text-align:left" }, icon(ic), h("span", { class: "stack", style: "gap:0" }, txt, desc ? h("span", { class: "soft small", style: "font-weight:400" }, desc) : null)));
-    if (extraScreens.simulacro) add("#simulacro", "timer", "Simulacro relámpago", "30 preguntas con cronómetro, en la proporción real");
+    if (extraScreens.simulacro) add("#simulacro", "timer", "Simulacro", "30, 72 o 143 preguntas con cronómetro, en la proporción real");
     if (extraScreens.repaso) add("#repaso", "printer", "Hoja de repaso final", "Conceptos de tus errores, imprimible");
     if (extraScreens.lenguaje) add("#lenguaje", "book", "Lenguaje y comunicación", "Estrategias y preguntas de redacción");
     add("#resultados", "check", "Resultados de la última sesión");

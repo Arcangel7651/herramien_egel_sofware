@@ -56,3 +56,11 @@ VERSIÓN 0 LISTA (Área 3 completa y revisada: el revisor ciego coincidió en 49
 - [x] Generador por tema concreto; simulacro por subárea y tema.
 - [x] validar.js: aviso de opción más larga y de temas con menos de 3.
 - [x] docs/AUTODIAGNOSTICO.md.
+
+## A la medida completa y mejoras del autodiagnóstico
+
+- [x] A la medida: cantidad libre, temas de cualquier subárea, aviso y botón para generar los que faltan.
+- [x] Lenguaje: 26 preguntas nuevas (3 lecturas y 14 de redacción), práctica por sección.
+- [x] 24 preguntas difíciles con 2 casos de varias preguntas; filtros de dificultad y de origen del tema.
+- [x] Simulacro de 30, 72 o 143.
+- [x] docs/AUTODIAGNOSTICO.md actualizado.

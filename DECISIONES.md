@@ -117,3 +117,13 @@ Formato: qué decidí y por qué (opción más simple que cumple la especificaci
 - El Generador asigna a cada ejercicio un tema concreto: el que menos ejercicios de ese tipo tiene en ese momento, o los temas elegidos en A la medida. Sigue aceptando cualquier tema de las subáreas enviadas, por si Claude elige uno cercano.
 - El simulacro reparte las 30 preguntas por subárea (antes, por área), con el método del residuo mayor.
 - docs/AUTODIAGNOSTICO.md resume qué se comprobó, qué ayuda a aprender, los límites y cómo usar la app el último día.
+
+## A la medida completa y mejoras del autodiagnóstico (7 dic 2026)
+
+- A la medida: cantidad libre de 1 a 50 además de los atajos; temas de cualquier número de subáreas, plegados por subárea. Regla única: si marcas temas, solo entran esos (antes el texto decía otra cosa que el código).
+- Si hay menos ejercicios de los pedidos, la pantalla y la sesión lo dicen; en claude.ai ofrece generar los que faltan, con las subáreas de los temas elegidos y la cantidad que falta (máximo 30, lo que el Generador hace por vez).
+- Lenguaje y comunicación: 3 lecturas propias, una por ámbito (estudio, literario, participación social), con 4 preguntas cada una por proceso (identificar, interpretar, evaluar), y 14 de redacción indirecta de las tres dimensiones de la guía. Textos originales, no tomados de ninguna fuente.
+- Las preguntas de una misma lectura o caso (campo "grupo") salen seguidas; en el simulacro se mezclan con las demás porque cada una trae el caso completo.
+- 24 preguntas difíciles (dificultad 3), con dos casos de varias preguntas. Los ejercicios sin dificultad (ordenar, relacionar, error) cuentan como medios en el filtro.
+- Simulacro de 30, 72 o 143; el de 143 reproduce los reactivos de cada subárea. Tiempo de referencia proporcional a 4 h 30 min por 143.
+- Las pruebas de navegador dejaban procesos de Edge vivos (y una segunda corrida se conectaba al navegador de la primera). Ahora se cierran por línea de comando al terminar; nunca tocaron el Edge real, porque cada prueba usa un perfil temporal.
